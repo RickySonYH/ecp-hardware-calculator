@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>설정 관리 - ECP-AI 하드웨어 계산기</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-microchip me-2"></i>ECP-AI 하드웨어 계산기
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link active" href="/settings">
+                    <i class="fas fa-cog me-1"></i>설정
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-cog me-2"></i>설정 관리
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <ul class="nav nav-tabs" id="settingsTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="service-specs-tab" data-bs-toggle="tab" data-bs-target="#service-specs" type="button" role="tab">
+                                    <i class="fas fa-server me-2"></i>서비스 사양
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="gpu-capacity-tab" data-bs-toggle="tab" data-bs-target="#gpu-capacity" type="button" role="tab">
+                                    <i class="fas fa-microchip me-2"></i>GPU 용량
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="correlation-tab" data-bs-toggle="tab" data-bs-target="#correlation" type="button" role="tab">
+                                    <i class="fas fa-project-diagram me-2"></i>상관관계
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="infrastructure-tab" data-bs-toggle="tab" data-bs-target="#infrastructure" type="button" role="tab">
+                                    <i class="fas fa-network-wired me-2"></i>인프라
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content mt-3" id="settingsTabContent">
+                            <!-- 서비스 사양 탭 -->
+                            <div class="tab-pane fade show active" id="service-specs" role="tabpanel">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5>서비스별 상세 사양</h5>
+                                    <div>
+                                        <button class="btn btn-outline-primary btn-sm" onclick="exportSettings('service_specs')">
+                                            <i class="fas fa-download me-1"></i>내보내기
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="importSettings('service_specs')">
+                                            <i class="fas fa-upload me-1"></i>가져오기
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>서비스</th>
+                                                <th>단위</th>
+                                                <th>근무시간</th>
+                                                <th>일일 처리량</th>
+                                                <th>의존성</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for service_name, service_data in service_specs.services.main_services.items() %}
+                                            <tr>
+                                                <td><strong>{{ service_data.name }}</strong></td>
+                                                <td>{{ service_data.unit }}</td>
+                                                <td>{{ service_data.working_hours }}</td>
+                                                <td>
+                                                    {% if service_name == 'callbot' %}
+                                                        {{ service_data.daily_calls_per_channel }}콜/채널
+                                                    {% elif service_name == 'chatbot' %}
+                                                        {{ service_data.daily_sessions_per_user }}세션/사용자
+                                                    {% elif service_name == 'advisor' %}
+                                                        {{ service_data.daily_consultations_per_advisor }}상담/상담사
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <small class="text-muted">
+                                                        {{ service_data.dependencies|join(', ') }}
+                                                    </small>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- GPU 용량 탭 -->
+                            <div class="tab-pane fade" id="gpu-capacity" role="tabpanel">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5>GPU별 처리 용량</h5>
+                                    <div>
+                                        <button class="btn btn-outline-primary btn-sm" onclick="exportSettings('gpu_capacity')">
+                                            <i class="fas fa-download me-1"></i>내보내기
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="importSettings('gpu_capacity')">
+                                            <i class="fas fa-upload me-1"></i>가져오기
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    {% for gpu_name, gpu_data in gpu_capacity.gpu_capacity.items() %}
+                                    <div class="col-md-4 mb-3">
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <h6 class="mb-0">{{ gpu_name.upper() }} GPU</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <small class="text-muted">메모리</small><br>
+                                                        <strong>{{ gpu_data.specs.memory_gb }}GB</strong>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <small class="text-muted">CUDA 코어</small><br>
+                                                        <strong>{{ gpu_data.specs.cuda_cores }}</strong>
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <small class="text-muted">TTS (캐시)</small><br>
+                                                        <strong>{{ gpu_data.processing_capacity.tts.with_cache_optimization }}Ch</strong>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <small class="text-muted">NLP (초당)</small><br>
+                                                        <strong>{{ gpu_data.processing_capacity.nlp.queries_per_second }}</strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- 상관관계 탭 -->
+                            <div class="tab-pane fade" id="correlation" role="tabpanel">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5>서비스 간 상관관계</h5>
+                                    <div>
+                                        <button class="btn btn-outline-primary btn-sm" onclick="exportSettings('correlation_matrix')">
+                                            <i class="fas fa-download me-1"></i>내보내기
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="importSettings('correlation_matrix')">
+                                            <i class="fas fa-upload me-1"></i>가져오기
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>서비스</th>
+                                                <th>STT 의존도</th>
+                                                <th>TTS 의존도</th>
+                                                <th>NLP 의존도</th>
+                                                <th>AICM 의존도</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for service_name, service_data in correlation_matrix.service_correlations.items() %}
+                                            <tr>
+                                                <td><strong>{{ service_name|title }}</strong></td>
+                                                <td>
+                                                    {% if 'stt' in service_data.direct_dependencies %}
+                                                        {{ service_data.direct_dependencies.stt.ratio }}:1
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if 'tts' in service_data.direct_dependencies %}
+                                                        {{ service_data.direct_dependencies.tts.ratio }}:1
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if 'nlp' in service_data.direct_dependencies %}
+                                                        {{ service_data.direct_dependencies.nlp.queries_per_call }}쿼리/처리
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if 'aicm' in service_data.indirect_dependencies %}
+                                                        {{ service_data.indirect_dependencies.aicm.queries_per_call }}쿼리/처리
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- 인프라 탭 -->
+                            <div class="tab-pane fade" id="infrastructure" role="tabpanel">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5>공통 인프라 요구사항</h5>
+                                    <div>
+                                        <button class="btn btn-outline-primary btn-sm" onclick="exportSettings('infrastructure')">
+                                            <i class="fas fa-download me-1"></i>내보내기
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="importSettings('infrastructure')">
+                                            <i class="fas fa-upload me-1"></i>가져오기
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    {% for service_name, service_data in infrastructure.infrastructure.base_requirements.items() %}
+                                    <div class="col-md-6 mb-3">
+                                        <div class="card">
+                                            <div class="card-body">
+                                                <h6 class="card-title">{{ service_name|title }}</h6>
+                                                <div class="row">
+                                                    <div class="col-4">
+                                                        <small class="text-muted">CPU</small><br>
+                                                        <strong>{{ service_data.cpu_cores }}코어</strong>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <small class="text-muted">RAM</small><br>
+                                                        <strong>{{ service_data.ram_gb }}GB</strong>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <small class="text-muted">스케일링</small><br>
+                                                        <strong>{{ service_data.scaling_factor }}</strong>
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted">{{ service_data.notes }}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+</body>
+</html>

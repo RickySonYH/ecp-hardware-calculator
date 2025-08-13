@@ -1,0 +1,1077 @@
+// ECP-AI 하드웨어 계산기 메인 JavaScript
+
+let gpuComparisonChart = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 폼 제출 이벤트 리스너
+    const form = document.getElementById('calculationForm');
+    form.addEventListener('submit', handleFormSubmit);
+    
+    // 입력 필드 변경 이벤트 리스너 (실시간 계산)
+    const inputs = form.querySelectorAll('input[type="number"]');
+    inputs.forEach(input => {
+        input.addEventListener('input', debounce(handleInputChange, 500));
+    });
+});
+
+// 폼 제출 처리
+async function handleFormSubmit(event) {
+    event.preventDefault();
+    
+    const formData = new FormData(event.target);
+    const requirements = {};
+    
+    // 메인 서비스 데이터 수집
+    requirements.callbot = parseInt(formData.get('callbot')) || 0;
+    requirements.chatbot = parseInt(formData.get('chatbot')) || 0;
+    requirements.advisor = parseInt(formData.get('advisor')) || 0;
+    
+    // 지원 서비스 데이터 수집
+    requirements.stt = parseInt(formData.get('stt')) || 0;
+    requirements.tts = parseInt(formData.get('tts')) || 0;
+    requirements.ta = parseInt(formData.get('ta')) || 0;
+    requirements.qa = parseInt(formData.get('qa')) || 0;
+    
+    // GPU 타입 선택
+    const gpuType = document.querySelector('input[name="gpu_type"]:checked').value;
+    
+    // 결과 영역 표시
+    showResults();
+    showLoading();
+    
+    try {
+        const response = await fetch('/api/calculate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                requirements: requirements,
+                gpu_type: gpuType
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            hideLoading();
+            displayResults(data);
+        } else {
+            hideLoading();
+            showError(data.error);
+        }
+    } catch (error) {
+        hideLoading();
+        showError('계산 중 오류가 발생했습니다: ' + error.message);
+    }
+}
+
+// 입력값 요약 표시
+function displayInputSummary() {
+    const inputs = {
+        callbot: document.getElementById('callbot').value || '0',
+        chatbot: document.getElementById('chatbot').value || '0',
+        advisor: document.getElementById('advisor').value || '0',
+        stt: document.getElementById('stt').value || '0',
+        tts: document.getElementById('tts').value || '0',
+        ta: document.getElementById('ta').value || '0',
+        qa: document.getElementById('qa').value || '0',
+        gpu_type: document.querySelector('input[name="gpu_type"]:checked').value.toUpperCase()
+    };
+    
+    // 입력값 요약 표시
+    document.getElementById('inputCallbot').textContent = inputs.callbot;
+    document.getElementById('inputChatbot').textContent = inputs.chatbot;
+    document.getElementById('inputAdvisor').textContent = inputs.advisor;
+    document.getElementById('inputSTT').textContent = inputs.stt;
+    document.getElementById('inputTTS').textContent = inputs.tts;
+    document.getElementById('inputTA').textContent = inputs.ta;
+    document.getElementById('inputQA').textContent = inputs.qa;
+    document.getElementById('inputGPUType').textContent = inputs.gpu_type;
+    
+    // 입력값 요약 섹션 표시
+    const inputSummary = document.getElementById('inputSummary');
+    if (inputSummary) {
+        inputSummary.style.display = 'block';
+    }
+}
+
+// 입력 변경 처리 (실시간 계산)
+function handleInputChange() {
+    // 입력값이 변경되면 결과 영역 숨김
+    const results = document.getElementById('results');
+    if (results.style.display !== 'none') {
+        results.style.display = 'none';
+    }
+}
+
+// 결과 영역 표시
+function showResults() {
+    const results = document.getElementById('results');
+    results.style.display = 'block';
+    results.scrollIntoView({ behavior: 'smooth' });
+}
+
+// 로딩 표시
+function showLoading() {
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('resultsContent').style.display = 'none';
+}
+
+// 로딩 숨김
+function hideLoading() {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('resultsContent').style.display = 'block';
+}
+
+// 결과 표시
+function displayResults(data) {
+    console.log('=== displayResults 함수 시작 ===');
+    console.log('DEBUG: 전체 데이터:', data);
+    console.log('DEBUG: data 타입:', typeof data);
+    console.log('DEBUG: data 키들:', Object.keys(data));
+    
+    // 입력값 요약 표시
+    displayInputSummary();
+    
+    // GPU 비교 차트 생성
+    createGPUComparisonChart(data.gpu_comparisons);
+    
+    // 리소스 요구사항 표시
+    displayResourceRequirements(data.resources);
+    
+    // 하드웨어 사양 표시
+    displayHardwareSpecification(data.hardware_specification);
+    
+    // 서버 구성 상세 테이블 표시
+    console.log('🔍 server_config_table 데이터 분석:');
+    console.log('DEBUG: server_config_table 값:', data.server_config_table);
+    console.log('DEBUG: server_config_table 타입:', typeof data.server_config_table);
+    console.log('DEBUG: server_config_table 길이:', data.server_config_table ? data.server_config_table.length : 'undefined');
+    
+    if (data.server_config_table) {
+        console.log('✅ server_config_table 존재함');
+        displayServerConfigTable(data.server_config_table);
+    } else {
+        console.error('❌ server_config_table이 data에 없습니다!');
+        console.log('DEBUG: data 전체 구조:', JSON.stringify(data, null, 2));
+    }
+    
+    // 권장사항 표시
+    displayRecommendations(data.recommendations);
+    
+    // PDF 다운로드 버튼 표시
+    const pdfBtn = document.getElementById('pdfDownloadBtn');
+    if (pdfBtn) {
+        pdfBtn.style.display = 'inline-block';
+    }
+    
+    console.log('=== displayResults 함수 완료 ===');
+}
+
+// GPU 비교 차트 생성
+function createGPUComparisonChart(gpuComparisons) {
+    const ctx = document.getElementById('gpuComparisonChart').getContext('2d');
+    
+    // 기존 차트 제거
+    if (gpuComparisonChart) {
+        gpuComparisonChart.destroy();
+    }
+    
+    const labels = ['T4', 'V100', 'L40S'];
+    const gpuCounts = [
+        gpuComparisons.t4.gpu_count,
+        gpuComparisons.v100.gpu_count,
+        gpuComparisons.l40s.gpu_count
+    ];
+    const serverCounts = [
+        gpuComparisons.t4.server_count,
+        gpuComparisons.v100.server_count,
+        gpuComparisons.l40s.server_count
+    ];
+    
+    gpuComparisonChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'GPU 개수',
+                    data: gpuCounts,
+                    backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: '서버 개수',
+                    data: serverCounts,
+                    backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: '개수'
+                    }
+                }
+            },
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'GPU 옵션별 비교'
+                },
+                legend: {
+                    position: 'top'
+                }
+            }
+        }
+    });
+}
+
+// 리소스 요구사항 표시
+function displayResourceRequirements(resources) {
+    // GPU 요구사항
+    const gpuDiv = document.getElementById('gpuRequirements');
+    gpuDiv.innerHTML = `
+        <div class="row">
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">TTS GPU</h6>
+                    <h4 class="text-success">${resources.gpu.tts.toFixed(1)}</h4>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">NLP GPU</h6>
+                    <h4 class="text-info">${resources.gpu.nlp.toFixed(1)}</h4>
+                </div>
+            </div>
+        </div>
+        <hr>
+        <div class="row">
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">AICM GPU</h6>
+                    <h4 class="text-warning">${resources.gpu.aicm.toFixed(1)}</h4>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">총 GPU</h4>
+                    <h4 class="text-primary">${resources.gpu.total.toFixed(1)}</h4>
+                </div>
+            </div>
+        </div>
+        <hr>
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center">
+                    <h6 class="text-muted">총 VRAM</h6>
+                    <h4 class="text-danger">${(resources.gpu.total * 16).toFixed(0)} GB</h4>
+                    <small class="text-muted">T4 기준 16GB × ${resources.gpu.total.toFixed(1)} GPU</small>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // CPU 요구사항
+    const cpuDiv = document.getElementById('cpuRequirements');
+    cpuDiv.innerHTML = `
+        <div class="row">
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">STT CPU</h6>
+                    <h4 class="text-success">${resources.cpu.stt.toFixed(1)}</h4>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">TA CPU</h6>
+                    <h4 class="text-info">${resources.cpu.ta.toFixed(1)}</h4>
+                </div>
+            </div>
+        </div>
+        <hr>
+        <div class="row">
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">QA CPU</h6>
+                    <h4 class="text-warning">${resources.cpu.qa.toFixed(1)}</h4>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">인프라 CPU</h6>
+                    <h4 class="text-secondary">${resources.cpu.infrastructure.toFixed(1)}</h4>
+                </div>
+            </div>
+        </div>
+        <hr>
+        <div class="row">
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">DB 서버 CPU</h6>
+                    <h4 class="text-info">${(resources.cpu.infrastructure * 0.3).toFixed(1)}</h4>
+                    <small class="text-muted">인프라의 30%</small>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="text-center">
+                    <h6 class="text-muted">총 CPU</h6>
+                    <h4 class="text-primary">${resources.cpu.total.toFixed(1)}</h4>
+                    <small class="text-muted">서비스 + 인프라</small>
+                </div>
+            </div>
+        </div>
+        <hr>
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center">
+                    <h6 class="text-muted">메모리 요구사항</h6>
+                    <h4 class="text-success">${(resources.cpu.total * 4).toFixed(0)} GB</h4>
+                    <small class="text-muted">CPU 1코어당 4GB RAM 기준</small>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// 하드웨어 사양 표시
+function displayHardwareSpecification(hardwareSpec) {
+    try {
+        const specDiv = document.getElementById('hardwareSpecification');
+        
+        // DOM 요소 존재 확인
+        if (!specDiv) {
+            console.warn('하드웨어 사양 DOM 요소를 찾을 수 없습니다.');
+            return;
+        }
+        
+        let html = '<div class="row">';
+    
+    // AI 처리 서버 (GPU 기반)
+    if (hardwareSpec.gpu_servers.length > 0) {
+        html += `
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">AI 처리 서버</h6>
+                    </div>
+                    <div class="card-body">
+        `;
+        
+        hardwareSpec.gpu_servers.forEach(server => {
+            html += `
+                <div class="mb-2">
+                    <strong>${server.type}</strong> x ${server.count}대<br>
+                    <small class="text-muted">
+                        GPU: ${server.gpu_per_server}개, 
+                        CPU: ${server.cpu_cores}코어, 
+                        RAM: ${server.ram_gb}GB, 
+                        스토리지: ${server.storage_nvme_tb}TB
+                    </small>
+                    <br><small class="text-info">
+                        용도: ${server.purpose}
+                    </small>
+                </div>
+            `;
+        });
+        
+        html += '</div></div></div>';
+    }
+    
+    // 음성/텍스트 처리 서버 (CPU 기반)
+    if (hardwareSpec.cpu_servers.length > 0) {
+        html += `
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h6 class="mb-0">음성/텍스트 처리 서버</h6>
+                    </div>
+                    <div class="card-body">
+        `;
+        
+        hardwareSpec.cpu_servers.forEach(server => {
+            html += `
+                <div class="mb-2">
+                    <strong>${server.type}</strong> x ${server.count}대<br>
+                    <small class="text-muted">
+                        CPU: ${server.cpu_cores}코어, 
+                        RAM: ${server.ram_gb}GB, 
+                        스토리지: ${server.storage_ssd_tb || server.storage_nvme_tb || '정보 없음'}TB
+                    </small>
+                    <br><small class="text-info">
+                        용도: ${server.purpose}
+                    </small>
+                </div>
+            `;
+        });
+        
+        html += '</div></div></div>';
+    }
+    
+    // 데이터 저장 서버
+    if (hardwareSpec.storage_servers.length > 0) {
+        html += `
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">데이터 저장 서버</h6>
+                    </div>
+                    <div class="card-body">
+        `;
+        
+        hardwareSpec.storage_servers.forEach(server => {
+            html += `
+                <div class="mb-2">
+                    <strong>${server.type}</strong> x ${server.count}대<br>
+                    <small class="text-muted">
+                        CPU: ${server.cpu_cores}코어, 
+                        RAM: ${server.ram_gb}GB, 
+                        스토리지: ${server.storage_raid10_tb}TB (RAID 10)
+                    </small>
+                </div>
+            `;
+        });
+        
+        html += '</div></div></div>';
+    }
+    
+    // 공통 서비스 서버
+    if (hardwareSpec.infrastructure_servers && hardwareSpec.infrastructure_servers.length > 0) {
+        html += `
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h6 class="mb-0">공통 서비스 서버</h6>
+                    </div>
+                    <div class="card-body">
+        `;
+        
+        hardwareSpec.infrastructure_servers.forEach(server => {
+            html += `
+                <div class="mb-2">
+                    <strong>${server.type}</strong> x ${server.count}대<br>
+                    <small class="text-muted">
+                        CPU: ${server.cpu_cores}코어, 
+                        RAM: ${server.ram_gb}GB, 
+                        스토리지: ${server.storage_ssd_tb}TB (SSD)
+                    </small>
+                    <br><small class="text-info">
+                        용도: ${server.purpose}
+                    </small>
+                </div>
+            `;
+        });
+        
+        html += '</div></div></div>';
+    }
+    
+    html += '</div>';
+    
+    // 네트워크 요구사항
+    html += `
+        <div class="alert alert-info mt-3">
+            <strong>네트워크 요구사항:</strong> ${hardwareSpec.network_requirements || 'N/A'}
+        </div>
+        <div class="alert alert-warning">
+            <strong>인프라 참고사항:</strong> ${hardwareSpec.infrastructure_notes || 'N/A'}
+        </div>
+        <div class="alert alert-success">
+            <strong>시스템 요약:</strong> 
+            총 서버: ${hardwareSpec.gpu_servers.length + hardwareSpec.cpu_servers.length + hardwareSpec.storage_servers.length + hardwareSpec.infrastructure_servers.length}대 | 
+            총 메모리: ${calculateTotalMemory(hardwareSpec)} GB | 
+            총 스토리지: ${calculateTotalStorage(hardwareSpec)} TB
+        </div>
+    `;
+    
+    specDiv.innerHTML = html;
+    } catch (error) {
+        console.error('하드웨어 사양 표시 중 오류:', error);
+        // 에러가 발생해도 다른 기능은 계속 작동하도록 함
+    }
+}
+
+// 서버 구성 상세 테이블 표시
+function displayServerConfigTable(serverConfigTable) {
+    try {
+        console.log('=== displayServerConfigTable 함수 시작 ===');
+        console.log('DEBUG: serverConfigTable 데이터:', serverConfigTable);
+        console.log('DEBUG: serverConfigTable 타입:', typeof serverConfigTable);
+        console.log('DEBUG: serverConfigTable 길이:', serverConfigTable ? serverConfigTable.length : 'undefined');
+        
+        const tableBody = document.getElementById('serverConfigTable');
+        const tableContainer = document.getElementById('server-config-table');
+        
+        console.log('DEBUG: tableBody 요소:', tableBody);
+        console.log('DEBUG: tableContainer 요소:', tableContainer);
+        
+        // DOM 요소 존재 확인
+        if (!tableBody || !tableContainer) {
+            console.error('❌ 서버 구성 테이블 DOM 요소를 찾을 수 없습니다.');
+            console.error('tableBody:', tableBody);
+            console.error('tableContainer:', tableContainer);
+            
+            // DOM 요소들을 다시 찾아보기
+            console.log('DEBUG: 전체 DOM에서 serverConfigTable 검색:', document.getElementById('serverConfigTable'));
+            console.log('DEBUG: 전체 DOM에서 server-config-table 검색:', document.getElementById('server-config-table'));
+            return;
+        }
+        
+        console.log('✅ DOM 요소 찾기 성공');
+        
+        if (serverConfigTable && serverConfigTable.length > 0) {
+            console.log('✅ 서버 구성 데이터 처리 시작, 행 수:', serverConfigTable.length);
+            
+            let tableHtml = '';
+            serverConfigTable.forEach((server, index) => {
+                console.log(`DEBUG: 서버 ${index} 처리:`, server);
+                tableHtml += `
+                    <tr>
+                        <td>${server.role || '-'}</td>
+                        <td>${server.cpu_cores || '-'}</td>
+                        <td>${server.ram_gb || '-'}</td>
+                        <td>${server.quantity || '-'}</td>
+                        <td>${server.ebs_gb || '-'}</td>
+                        <td>${server.instance_storage_gb || '-'}</td>
+                        <td>${server.nas || '-'}</td>
+                        <td>${server.gpu_type || '-'}</td>
+                        <td>${server.gpu_ram_gb || '-'}</td>
+                        <td>${server.gpu_quantity || '-'}</td>
+                    </tr>
+                `;
+            });
+            
+
+            
+            console.log('✅ 테이블 HTML 생성 완료, 길이:', tableHtml.length);
+            console.log('DEBUG: 생성된 HTML 미리보기:', tableHtml.substring(0, 200) + '...');
+            
+            tableBody.innerHTML = tableHtml;
+            tableContainer.style.display = 'block';
+            
+            console.log('✅ 테이블 표시 완료');
+            console.log('DEBUG: tableBody.innerHTML 길이:', tableBody.innerHTML.length);
+            console.log('DEBUG: tableContainer.style.display:', tableContainer.style.display);
+        } else {
+            console.warn('⚠️ 서버 구성 데이터가 없습니다.');
+            console.log('DEBUG: serverConfigTable 값:', serverConfigTable);
+            tableContainer.style.display = 'none';
+        }
+    } catch (error) {
+        console.error('❌ 서버 구성 테이블 표시 중 오류:', error);
+        console.error('에러 상세:', error.stack);
+        // 에러가 발생해도 다른 기능은 계속 작동하도록 함
+    }
+    
+    console.log('=== displayServerConfigTable 함수 종료 ===');
+}
+
+// 테이블 표시 테스트 함수
+function testTableDisplay() {
+    console.log('🧪 테이블 표시 테스트 시작');
+    
+    // 테스트 데이터 생성
+    const testData = [
+        {
+            'role': '테스트 GPU 서버',
+            'cpu_cores': 32,
+            'ram_gb': 256,
+            'quantity': 1,
+            'ebs_gb': 2000,
+            'instance_storage_gb': 2000,
+            'nas': '-',
+            'gpu_type': 'T4',
+            'gpu_ram_gb': 16,
+            'gpu_quantity': 3
+        },
+        {
+            'role': '테스트 CPU 서버',
+            'cpu_cores': 48,
+            'ram_gb': 128,
+            'quantity': 1,
+            'ebs_gb': 1000,
+            'instance_storage_gb': 1000,
+            'nas': '-',
+            'gpu_type': '-',
+            'gpu_ram_gb': '-',
+            'gpu_quantity': '-'
+        }
+    ];
+    
+    console.log('테스트 데이터:', testData);
+    
+    // 테이블 표시 함수 호출
+    displayServerConfigTable(testData);
+    
+    console.log('🧪 테이블 표시 테스트 완료');
+}
+
+// 디버그 정보 표시 함수
+function showDebugInfo() {
+    console.log('🔍 디버그 정보 표시 시작');
+    
+    const debugInfo = document.getElementById('debugInfo');
+    const debugContent = document.getElementById('debugContent');
+    
+    if (debugInfo && debugContent) {
+        const tableBody = document.getElementById('serverConfigTable');
+        const tableContainer = document.getElementById('server-config-table');
+        
+        let debugHtml = `
+            <p><strong>DOM 요소 상태:</strong></p>
+            <ul>
+                <li>tableBody 존재: ${tableBody ? '✅' : '❌'}</li>
+                <li>tableContainer 존재: ${tableContainer ? '✅' : '❌'}</li>
+            </ul>
+        `;
+        
+        if (tableBody) {
+            debugHtml += `
+                <p><strong>tableBody 내용:</strong></p>
+                <pre>${tableBody.innerHTML}</pre>
+            `;
+        }
+        
+        if (tableContainer) {
+            debugHtml += `
+                <p><strong>tableContainer 스타일:</strong></p>
+                <pre>display: ${tableContainer.style.display}</pre>
+            `;
+        }
+        
+        debugContent.innerHTML = debugHtml;
+        debugInfo.style.display = 'block';
+        
+        console.log('🔍 디버그 정보 표시 완료');
+    } else {
+        console.error('디버그 정보 DOM 요소를 찾을 수 없습니다');
+    }
+}
+
+// 권장사항 표시
+function displayRecommendations(recommendations) {
+    const recDiv = document.getElementById('recommendations');
+    
+    let html = `
+        <div class="alert alert-success">
+            <strong>권장 GPU:</strong> ${recommendations.gpu_type.toUpperCase()}
+        </div>
+    `;
+    
+    if (recommendations.scaling_notes && recommendations.scaling_notes.length > 0) {
+        html += '<h6>스케일링 권장사항:</h6>';
+        recommendations.scaling_notes.forEach(note => {
+            html += `<div class="recommendation-item">${note}</div>`;
+        });
+    }
+    
+    recDiv.innerHTML = html;
+}
+
+// 에러 표시
+function showError(message) {
+    const results = document.getElementById('results');
+    results.innerHTML = `
+        <div class="alert alert-danger">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            ${message}
+        </div>
+    `;
+}
+
+// 메모리 총량 계산
+function calculateTotalMemory(hardwareSpec) {
+    let totalMemory = 0;
+    
+    // GPU 서버 메모리
+    hardwareSpec.gpu_servers.forEach(server => {
+        totalMemory += server.ram_gb * server.count;
+    });
+    
+    // CPU 서버 메모리
+    hardwareSpec.cpu_servers.forEach(server => {
+        totalMemory += server.ram_gb * server.count;
+    });
+    
+    // 스토리지 서버 메모리
+    hardwareSpec.storage_servers.forEach(server => {
+        totalMemory += server.ram_gb * server.count;
+    });
+    
+    // 인프라 서버 메모리
+    hardwareSpec.infrastructure_servers.forEach(server => {
+        totalMemory += server.ram_gb * server.count;
+    });
+    
+    return totalMemory;
+}
+
+// 스토리지 총량 계산
+function calculateTotalStorage(hardwareSpec) {
+    let totalStorage = 0;
+    
+    // GPU 서버 스토리지
+    hardwareSpec.gpu_servers.forEach(server => {
+        if (server.storage_nvme_tb) {
+            totalStorage += server.storage_nvme_tb * server.count;
+        }
+    });
+    
+    // CPU 서버 스토리지
+    hardwareSpec.cpu_servers.forEach(server => {
+        if (server.storage_nvme_tb) {
+            totalStorage += server.storage_nvme_tb * server.count;
+        }
+    });
+    
+    // 스토리지 서버 스토리지
+    hardwareSpec.storage_servers.forEach(server => {
+        if (server.storage_raid10_tb) {
+            totalStorage += server.storage_raid10_tb * server.count;
+        }
+    });
+    
+    // 인프라 서버 스토리지
+    hardwareSpec.infrastructure_servers.forEach(server => {
+        if (server.storage_ssd_tb) {
+            totalStorage += server.storage_ssd_tb * server.count;
+        }
+    });
+    
+    return totalStorage.toFixed(1);
+}
+
+// 테이블에서 총 CPU 계산
+function calculateTotalCpuFromTable(serverData) {
+    if (!serverData || !Array.isArray(serverData)) return 0;
+    
+    let total = 0;
+    serverData.forEach(server => {
+        if (server.cpu_cores && server.quantity) {
+            total += server.cpu_cores * server.quantity;
+        }
+    });
+    return total;
+}
+
+// 테이블에서 총 메모리 계산
+function calculateTotalMemoryFromTable(serverData) {
+    if (!serverData || !Array.isArray(serverData)) return 0;
+    
+    let total = 0;
+    serverData.forEach(server => {
+        if (server.ram_gb && server.quantity) {
+            total += server.ram_gb * server.quantity;
+        }
+    });
+    return total;
+}
+
+// 테이블에서 총 서버 수량 계산
+function calculateTotalQuantityFromTable(serverData) {
+    if (!serverData || !Array.isArray(serverData)) return 0;
+    
+    let total = 0;
+    serverData.forEach(server => {
+        if (server.quantity) {
+            total += server.quantity;
+        }
+    });
+    return total;
+}
+
+// 테이블에서 총 EBS 스토리지 계산
+function calculateTotalEbsFromTable(serverData) {
+    if (!serverData || !Array.isArray(serverData)) return 0;
+    
+    let total = 0;
+    serverData.forEach(server => {
+        if (server.ebs_gb && server.quantity && server.ebs_gb !== '-') {
+            total += server.ebs_gb * server.quantity;
+        }
+    });
+    return total;
+}
+
+// 테이블에서 총 인스턴스 스토리지 계산
+function calculateTotalInstanceStorageFromTable(serverData) {
+    if (!serverData || !Array.isArray(serverData)) return 0;
+    
+    let total = 0;
+    serverData.forEach(server => {
+        if (server.instance_storage_gb && server.quantity && server.instance_storage_gb !== '-') {
+            // TB 단위로 변환
+            let storageValue = server.instance_storage_gb;
+            if (typeof storageValue === 'string' && storageValue.includes('TB')) {
+                storageValue = parseFloat(storageValue.replace(' TB', ''));
+            } else if (typeof storageValue === 'number') {
+                storageValue = storageValue / 1000; // GB를 TB로 변환
+            }
+            total += storageValue * server.quantity;
+        }
+    });
+    return total.toFixed(1);
+}
+
+// 디바운스 함수
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+// PDF 보고서 다운로드 함수 (결과 데이터 기반)
+function downloadPDF() {
+    try {
+        // PDF 상태 표시
+        const pdfStatus = document.getElementById('pdfStatus');
+        const pdfBtn = document.getElementById('pdfDownloadBtn');
+        
+        if (pdfStatus && pdfBtn) {
+            pdfStatus.style.display = 'block';
+            pdfBtn.disabled = true;
+            pdfBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>PDF 출력 준비 중...';
+        }
+        
+        // 계산 결과 확인
+        const resultsSection = document.getElementById('results');
+        if (!resultsSection || resultsSection.style.display === 'none') {
+            throw new Error('계산 결과가 없습니다. 먼저 하드웨어 계산을 실행해주세요.');
+        }
+        
+        // PDF용 프로젝트 제목 설정
+        const projectTitle = document.getElementById('projectTitle')?.value || '';
+        const pdfTitleElement = document.getElementById('pdfProjectTitle');
+        if (pdfTitleElement && projectTitle.trim()) {
+            pdfTitleElement.textContent = projectTitle.trim();
+        } else if (pdfTitleElement) {
+            pdfTitleElement.textContent = 'ECP-AI 하드웨어 사양서';
+        }
+        
+        // PDF용 입력값 요약 표시
+        updateInputSummaryForPDF();
+        
+        // 입력값 요약 섹션 표시
+        const inputSummary = document.getElementById('inputSummary');
+        if (inputSummary) {
+            inputSummary.style.display = 'block';
+        }
+        
+        // 상태 업데이트
+        if (pdfStatus) {
+            pdfStatus.innerHTML = '<small class="text-info">📄 출력 대화상자를 여는 중...</small>';
+        }
+        
+        // 브라우저 출력 대화상자 열기 (A3 가로 사이즈)
+        setTimeout(() => {
+            window.print();
+            
+            // 출력 완료 후 상태 복구
+            if (pdfStatus && pdfBtn) {
+                pdfStatus.innerHTML = '<small class="text-success">✅ 출력 대화상자 열림 - A3 가로를 선택하세요!</small>';
+                pdfBtn.disabled = false;
+                pdfBtn.innerHTML = '<i class="fas fa-print me-2"></i>PDF 출력';
+                
+                // 5초 후 상태 메시지 숨김
+                setTimeout(() => {
+                    pdfStatus.style.display = 'none';
+                }, 5000);
+            }
+        }, 500);
+        
+        console.log('PDF 출력 대화상자 열림 - A3 가로 사이즈를 선택하세요');
+        
+    } catch (error) {
+        console.error('PDF 출력 오류:', error);
+        alert(`PDF 출력 중 오류가 발생했습니다: ${error.message}`);
+        
+        // 오류 상태 복구
+        const pdfStatus = document.getElementById('pdfStatus');
+        const pdfBtn = document.getElementById('pdfDownloadBtn');
+        if (pdfStatus && pdfBtn) {
+            pdfStatus.innerHTML = '<small class="text-danger">❌ PDF 출력 실패</small>';
+            pdfBtn.disabled = false;
+            pdfBtn.innerHTML = '<i class="fas fa-print me-2"></i>PDF 출력';
+            
+            setTimeout(() => {
+                pdfStatus.style.display = 'none';
+            }, 3000);
+        }
+    }
+}
+
+// PDF용 입력값 요약 업데이트
+function updateInputSummaryForPDF() {
+    const inputSummary = document.getElementById('inputSummary');
+    console.log('📋 입력값 요약 요소:', inputSummary);
+    
+    if (!inputSummary) {
+        console.error('❌ inputSummary 요소를 찾을 수 없습니다!');
+        return;
+    }
+    
+    // 현재 입력값들 수집
+    const inputs = {
+        callbot: parseInt(document.getElementById('callbot')?.value || '0'),
+        chatbot: parseInt(document.getElementById('chatbot')?.value || '0'),
+        advisor: parseInt(document.getElementById('advisor')?.value || '0'),
+        stt: parseInt(document.getElementById('stt')?.value || '0'),
+        tts: parseInt(document.getElementById('tts')?.value || '0'),
+        ta: parseInt(document.getElementById('ta')?.value || '0'),
+        qa: parseInt(document.getElementById('qa')?.value || '0'),
+        gpu_type: document.querySelector('input[name="gpu_type"]:checked')?.value || 't4'
+    };
+    
+    console.log('📊 수집된 입력값:', inputs);
+    
+    // 입력값 요약 요소들 업데이트 및 확인
+    const elements = {
+        inputCallbot: document.getElementById('inputCallbot'),
+        inputChatbot: document.getElementById('inputChatbot'),
+        inputAdvisor: document.getElementById('inputAdvisor'),
+        inputSTT: document.getElementById('inputSTT'),
+        inputTTS: document.getElementById('inputTTS'),
+        inputTA: document.getElementById('inputTA'),
+        inputQA: document.getElementById('inputQA'),
+        inputGPUType: document.getElementById('inputGPUType')
+    };
+    
+    // 각 요소 확인 및 업데이트
+    Object.keys(elements).forEach(key => {
+        const element = elements[key];
+        if (element) {
+            const value = key === 'inputGPUType' ? inputs.gpu_type.toUpperCase() : inputs[key.replace('input', '').toLowerCase()];
+            element.textContent = value;
+            console.log(`✅ ${key} 업데이트: ${value}`);
+        } else {
+            console.error(`❌ ${key} 요소를 찾을 수 없습니다!`);
+        }
+    });
+    
+    // 입력값 요약 섹션 강제 표시
+    inputSummary.style.display = 'block';
+    inputSummary.style.visibility = 'visible';
+    inputSummary.style.opacity = '1';
+    
+    console.log('✅ PDF용 입력값 요약 업데이트 완료');
+}
+
+// 현재 화면의 결과 데이터 수집 (강화된 디버깅)
+function collectCurrentResults() {
+    console.log('=== PDF 데이터 수집 시작 ===');
+    
+    // 입력 데이터 수집
+    const inputs = {
+        projectTitle: document.getElementById('projectTitle')?.value || '',
+        callbot: parseInt(document.getElementById('callbot')?.value || '0'),
+        chatbot: parseInt(document.getElementById('chatbot')?.value || '0'),
+        advisor: parseInt(document.getElementById('advisor')?.value || '0'),
+        stt: parseInt(document.getElementById('stt')?.value || '0'),
+        tts: parseInt(document.getElementById('tts')?.value || '0'),
+        ta: parseInt(document.getElementById('ta')?.value || '0'),
+        qa: parseInt(document.getElementById('qa')?.value || '0'),
+        gpu_type: document.querySelector('input[name="gpu_type"]:checked')?.value || 't4'
+    };
+    console.log('입력 데이터:', inputs);
+    
+    // 서버 테이블 존재 확인
+    const serverTable = document.getElementById('serverConfigTable');
+    console.log('서버 테이블 존재:', !!serverTable);
+    
+    if (!serverTable) {
+        console.error('서버 테이블을 찾을 수 없습니다.');
+        return null;
+    }
+    
+    const serverRows = serverTable.querySelectorAll('tbody tr');
+    console.log('서버 테이블 행 수:', serverRows.length);
+    
+    if (serverRows.length === 0) {
+        console.error('서버 테이블에 데이터가 없습니다.');
+        return null;
+    }
+    
+    // 서버 테이블 데이터 수집
+    const servers = [];
+    let summary = {
+        total_servers: 0,
+        total_cpu: 0,
+        total_gpu: 0,
+        total_memory: 0,
+        total_storage: 0
+    };
+    
+    serverRows.forEach((row, index) => {
+        const cells = row.querySelectorAll('td');
+        console.log(`행 ${index}: 셀 수 ${cells.length}`);
+        
+        if (cells.length >= 5) {
+            // 각 셀의 내용 디버깅
+            for (let i = 0; i < Math.min(cells.length, 10); i++) {
+                console.log(`  셀 ${i}: "${cells[i]?.textContent?.trim()}"`);
+            }
+            
+            const server = {
+                role: cells[0]?.textContent?.trim() || '',
+                cpu_cores: parseInt(cells[1]?.textContent?.trim() || '0'),
+                ram_gb: parseInt(cells[2]?.textContent?.trim() || '0'),
+                quantity: parseInt(cells[3]?.textContent?.trim() || '0'),
+                instance_storage_gb: parseInt(cells[5]?.textContent?.replace(/[,\s]/g, '') || '0'),
+                gpu_type: cells.length > 7 ? (cells[7]?.textContent?.trim() || '-') : '-',
+                gpu_ram_gb: cells.length > 8 ? (cells[8]?.textContent?.trim() || '-') : '-',
+                gpu_quantity: cells.length > 9 ? (cells[9]?.textContent?.trim() || '-') : '-'
+            };
+            
+            console.log(`서버 ${index}:`, server);
+            servers.push(server);
+            
+            // 요약 데이터 계산
+            summary.total_servers += server.quantity;
+            summary.total_cpu += server.cpu_cores * server.quantity;
+            summary.total_memory += server.ram_gb * server.quantity;
+            summary.total_storage += (server.instance_storage_gb / 1000) * server.quantity; // GB to TB
+            
+            if (server.gpu_quantity !== '-' && !isNaN(parseInt(server.gpu_quantity))) {
+                summary.total_gpu += parseInt(server.gpu_quantity) * server.quantity;
+            }
+        }
+    });
+    
+    console.log('최종 요약:', summary);
+    console.log('총 서버 수:', servers.length);
+    
+    // 데이터 유효성 검사
+    if (servers.length === 0) {
+        console.error('유효한 서버 데이터가 없습니다.');
+        return null;
+    }
+    
+    const result = {
+        inputs: inputs,
+        summary: summary,
+        servers: servers,
+        timestamp: new Date().toLocaleString('ko-KR')
+    };
+    
+    console.log('=== PDF 데이터 수집 완료 ===');
+    console.log('최종 결과:', result);
+    
+    return result;
+}
+
+
