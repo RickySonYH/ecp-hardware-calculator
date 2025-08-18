@@ -357,9 +357,20 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success && data.calculation_data) {
+                        // 입력값 요약 업데이트
+                        const inputs = data.calculation_data.inputs;
+                        if (inputs) {
+                            document.getElementById('inputCallbot').textContent = inputs.callbot || 0;
+                            document.getElementById('inputChatbot').textContent = inputs.chatbot || 0;
+                            document.getElementById('inputAdvisor').textContent = inputs.advisor || 0;
+                            document.getElementById('inputSTT').textContent = inputs.stt || 0;
+                            document.getElementById('inputTTS').textContent = inputs.tts || 0;
+                            document.getElementById('inputTA').textContent = inputs.ta || 0;
+                            document.getElementById('inputQA').textContent = inputs.qa || 0;
+                            document.getElementById('inputGPUType').textContent = inputs.gpu_type || 'auto';
+                        }
+                        
                         // 입력값 요약 표시
-                        displayInputSummary();
-                        updateInputSummaryForPDF();
                         document.getElementById('inputSummary').style.display = 'block';
                         
                         // 결과 표시
@@ -369,7 +380,7 @@
                         // PDF 제목 설정
                         const pdfTitle = document.getElementById('pdfProjectTitle');
                         if (pdfTitle) {
-                            pdfTitle.textContent = data.calculation_data.inputs?.projectTitle || 'ECP-AI 하드웨어 사양서';
+                            pdfTitle.textContent = inputs?.projectTitle || 'ECP-AI 하드웨어 사양서';
                             pdfTitle.parentElement.style.display = 'block';
                         }
                     }

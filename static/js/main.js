@@ -907,6 +907,14 @@ async function downloadPDF() {
     }
 }
 
+// 입력값 요약 표시 함수
+function displayInputSummary() {
+    const inputSummary = document.getElementById('inputSummary');
+    if (inputSummary) {
+        inputSummary.style.display = 'block';
+    }
+}
+
 // PDF용 입력값 요약 업데이트
 function updateInputSummaryForPDF() {
     const inputSummary = document.getElementById('inputSummary');

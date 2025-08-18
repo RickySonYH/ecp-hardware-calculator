@@ -204,6 +204,28 @@ def api_calculate():
         if msp_cost_analysis:
             response_data['msp_cost_analysis'] = msp_cost_analysis
         
+        # 세션에 계산 결과 저장 (PDF 생성용)
+        session['last_calculation'] = {
+            'resources': resources_dict,
+            'hardware_spec': asdict(hardware_spec),
+            'gpu_comparisons': gpu_comparisons,
+            'server_config_table': server_config_table,
+            'aws_cost_analysis': aws_cost_analysis,
+            'ncp_cost_analysis': ncp_cost_analysis,
+            'msp_cost_analysis': msp_cost_analysis,
+            'inputs': {
+                'projectTitle': data.get('projectTitle', 'ECP-AI 하드웨어 사양서'),
+                'callbot': data.get('callbot', 0),
+                'chatbot': data.get('chatbot', 0),
+                'advisor': data.get('advisor', 0),
+                'stt': data.get('stt', 0),
+                'tts': data.get('tts', 0),
+                'ta': data.get('ta', 0),
+                'qa': data.get('qa', 0),
+                'gpu_type': data.get('gpu_type', 'auto')
+            }
+        }
+        
         return jsonify(response_data)
         
     except Exception as e:
