@@ -30,6 +30,39 @@
             <div id="pdfProjectTitle"></div>
         </div>
         
+        <!-- 입력값 요약 (PDF에 포함) -->
+        <div class="card-body border-bottom" id="inputSummary" style="display: none;">
+            <h6 class="text-muted mb-3">
+                <i class="fas fa-list me-2"></i>입력된 서비스 요구사항
+            </h6>
+            <div class="row">
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>콜봇:</strong> <span id="inputCallbot">-</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>챗봇:</strong> <span id="inputChatbot">-</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>어드바이저:</strong> <span id="inputAdvisor">-</span> 명
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>STT:</strong> <span id="inputSTT">-</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>TTS:</strong> <span id="inputTTS">-</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>TA:</strong> <span id="inputTA">-</span> 명
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>QA:</strong> <span id="inputQA">-</span> 명
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>GPU 타입:</strong> <span id="inputGPUType">-</span>
+                </div>
+            </div>
+        </div>
+        
         {% if not print_mode %}
         <div class="row">
             <div class="col-12">
@@ -39,40 +72,7 @@
                             <i class="fas fa-calculator me-2"></i>하드웨어 요구사항 계산
                         </h4>
                     </div>
-        {% endif %}
                     
-                    <!-- 입력값 요약 (PDF에 포함) -->
-                    <div class="card-body border-bottom" id="inputSummary" style="display: none;">
-                        <h6 class="text-muted mb-3">
-                            <i class="fas fa-list me-2"></i>입력된 서비스 요구사항
-                        </h6>
-                        <div class="row">
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>콜봇:</strong> <span id="inputCallbot">-</span> 채널
-                            </div>
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>챗봇:</strong> <span id="inputChatbot">-</span> 채널
-                            </div>
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>어드바이저:</strong> <span id="inputAdvisor">-</span> 명
-                            </div>
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>STT:</strong> <span id="inputSTT">-</span> 채널
-                            </div>
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>TTS:</strong> <span id="inputTTS">-</span> 채널
-                            </div>
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>TA:</strong> <span id="inputTA">-</span> 명
-                            </div>
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>QA:</strong> <span id="inputQA">-</span> 명
-                            </div>
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <strong>GPU 타입:</strong> <span id="inputGPUType">-</span>
-                            </div>
-                        </div>
-                    </div>
                     <div class="card-body">
                         <form id="calculationForm">
                             <!-- 프로젝트 제목 입력 -->
