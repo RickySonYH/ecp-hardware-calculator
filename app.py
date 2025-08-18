@@ -24,8 +24,9 @@ calculator = ECPHardwareCalculator()
 
 @app.route('/')
 def index():
-    """메인 입력 페이지"""
-    return render_template('index.html')
+    """메인 페이지 (출력 모드 지원)"""
+    print_mode = request.args.get('print') == 'true'
+    return render_template('index.html', print_mode=print_mode)
 
 @app.route('/settings')
 def settings():
@@ -781,12 +782,6 @@ def get_last_calculation():
     except Exception as e:
         logging.error(f"마지막 계산 결과 조회 오류: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/')
-def index():
-    """메인 페이지 (출력 모드 지원)"""
-    print_mode = request.args.get('print') == 'true'
-    return render_template('index.html', print_mode=print_mode)
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)
