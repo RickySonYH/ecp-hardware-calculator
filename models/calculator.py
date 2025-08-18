@@ -681,7 +681,7 @@ class ECPHardwareCalculator:
                 'type': f'Nginx 서버 ({main_instance["cpu_cores"]}코어)',
                 'count': total_nginx_count,
                 'cpu_cores': main_instance['cpu_cores'],
-                'ram_gb': main_instance['cpu_cores'] * 4,  # 코어당 4GB RAM
+                'ram_gb': main_instance['cpu_cores'] * 2,  # 코어당 2GB RAM
                 'storage_ssd_tb': 0.5,  # 500GB 고정
                 'purpose': f'{self._format_infra_dependency(resources.infra_breakdown, "nginx")}',
                 'cpu_allocation': {
@@ -706,7 +706,7 @@ class ECPHardwareCalculator:
                 'type': f'API Gateway 서버 ({main_instance["cpu_cores"]}코어)',
                 'count': total_gateway_count,
                 'cpu_cores': main_instance['cpu_cores'],
-                'ram_gb': main_instance['cpu_cores'] * 4,  # 코어당 4GB RAM
+                'ram_gb': main_instance['cpu_cores'] * 2,  # 코어당 2GB RAM
                 'storage_ssd_tb': 0.5,  # 500GB 고정
                 'purpose': f'{self._format_infra_dependency(resources.infra_breakdown, "gateway")} (총 {total_gateway_cores * 2}코어, 이중화)',
                 'cpu_allocation': {
@@ -784,7 +784,7 @@ class ECPHardwareCalculator:
                 'type': f'Auth Service 서버 ({main_instance["cpu_cores"]}코어)',
                 'count': total_auth_count,
                 'cpu_cores': main_instance['cpu_cores'],
-                'ram_gb': main_instance['cpu_cores'] * 4,  # 코어당 4GB RAM
+                'ram_gb': main_instance['cpu_cores'] * 2,  # 코어당 2GB RAM
                 'storage_ssd_tb': 0.5,  # 500GB 고정
                 'purpose': f'{self._format_infra_dependency(resources.infra_breakdown, "auth_service")} (총 {total_auth_cores}코어)',
                 'cpu_allocation': {
@@ -811,7 +811,7 @@ class ECPHardwareCalculator:
                 'type': f'NAS 서버 ({main_instance["cpu_cores"]}코어)',
                 'count': total_nas_count,
                 'cpu_cores': main_instance['cpu_cores'],
-                'ram_gb': main_instance['cpu_cores'] * 4,  # 코어당 4GB RAM
+                'ram_gb': main_instance['cpu_cores'] * 2,  # 코어당 2GB RAM
                 'storage_ssd_tb': nas_storage,
                 'purpose': f'네트워크 스토리지 (총 유저 {total_users}명, {nas_storage:.1f}TB) (총 {total_nas_cores}코어)',
                 'cpu_allocation': {
