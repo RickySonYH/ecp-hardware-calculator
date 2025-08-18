@@ -158,14 +158,9 @@ function displayResults(data) {
     }
     
 
-    // AWS 비용 분석 표시
-    if (data.aws_cost_analysis) {
-        displayAWSCostAnalysis(data.aws_cost_analysis);
-    }
-    
-    // NCP 비용 분석 표시
-    if (data.ncp_cost_analysis) {
-        displayNCPCostAnalysis(data.ncp_cost_analysis);
+    // 통합 클라우드 비용 분석 표시
+    if (data.aws_cost_analysis || data.ncp_cost_analysis) {
+        displayCloudCostComparison(data.aws_cost_analysis, data.ncp_cost_analysis);
     }
     
     // PDF 다운로드 버튼 표시
@@ -1410,4 +1405,121 @@ function createNCPDetailTable(instanceBreakdown) {
     container.innerHTML = tableHTML;
 }
 
+
+
+// 통합 클라우드 비용 비교 표시
+function displayCloudCostComparison(awsData, ncpData) {
+    console.log("=== 통합 클라우드 비용 비교 표시 시작 ===");
+    
+    const container = document.getElementById("awsCostAnalysis");
+    if (!container) {
+        console.error("클라우드 비용 분석 컨테이너를 찾을 수 없습니다.");
+        return;
+    }
+    
+    // 환율 적용 (은행 기준 환율)
+    const exchangeRate = 1350; // USD to KRW
+    
+    let awsCostKRW = 0;
+    let awsAnnualKRW = 0;
+    if (awsData) {
+        awsCostKRW = awsData.total_monthly_cost_usd * exchangeRate;
+        awsAnnualKRW = awsData.total_annual_cost_usd * exchangeRate;
+    }
+    
+    let ncpCostKRW = 0;
+    let ncpAnnualKRW = 0;
+    if (ncpData) {
+        ncpCostKRW = ncpData.total_monthly_cost_krw;
+        ncpAnnualKRW = ncpData.total_annual_cost_krw;
+    }
+    
+    container.innerHTML = `
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cloud"></i> 클라우드 비용 분석</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    ${awsData ? `
+                    <div class="col-md-6">
+                        <div class="cost-summary-aws">
+                            <h6><i class="fab fa-aws"></i> AWS</h6>
+                            <div class="cost-item">
+                                <span class="cost-label">월간 비용:</span>
+                                <span class="cost-value">₩${awsCostKRW.toLocaleString()}</span>
+                            </div>
+                            <div class="cost-item">
+                                <span class="cost-label">연간 비용:</span>
+                                <span class="cost-value">₩${awsAnnualKRW.toLocaleString()}</span>
+                            </div>
+                            <div class="exchange-rate">
+                                <small>환율: $1 = ₩${exchangeRate.toLocaleString()}</small>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ""}
+                    
+                    ${ncpData ? `
+                    <div class="col-md-6">
+                        <div class="cost-summary-ncp">
+                            <h6><i class="fas fa-server"></i> 네이버 클라우드</h6>
+                            <div class="cost-item">
+                                <span class="cost-label">월간 비용:</span>
+                                <span class="cost-value">₩${ncpCostKRW.toLocaleString()}</span>
+                            </div>
+                            <div class="cost-item">
+                                <span class="cost-label">연간 비용:</span>
+                                <span class="cost-value">₩${ncpAnnualKRW.toLocaleString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ""}
+                </div>
+                
+                ${awsData && ncpData ? `
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="cost-comparison">
+                            <h6>💰 비용 비교</h6>
+                            <div class="comparison-item">
+                                <span class="comparison-label">월간 비용 차이:</span>
+                                <span class="comparison-value ${awsCostKRW < ncpCostKRW ? "aws-cheaper" : "ncp-cheaper"}">
+                                    ${awsCostKRW < ncpCostKRW ? "AWS가 " : "NCP가 "}₩${Math.abs(awsCostKRW - ncpCostKRW).toLocaleString()} 저렴
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ` : ""}
+                
+                <div class="cloud-detail-tables">
+                    ${awsData ? `
+                    <div class="mb-4">
+                        <h6><i class="fab fa-aws"></i> AWS 상세 인스턴스 매핑</h6>
+                        <div id="awsDetailTable"></div>
+                    </div>
+                    ` : ""}
+                    
+                    ${ncpData ? `
+                    <div class="mb-4">
+                        <h6><i class="fas fa-server"></i> NCP 상세 인스턴스 매핑</h6>
+                        <div id="ncpDetailTable"></div>
+                    </div>
+                    ` : ""}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 상세 테이블 생성
+    if (awsData) {
+        createAWSDetailTable(awsData.instance_breakdown);
+    }
+    if (ncpData) {
+        createNCPDetailTable(ncpData.instance_breakdown);
+    }
+    
+    console.log("=== 통합 클라우드 비용 비교 표시 완료 ===");
+}
 

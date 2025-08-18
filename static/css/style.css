@@ -649,3 +649,69 @@ body {
     font-weight: 600;
     color: #00A32A;
 }
+
+/* AWS 비용 요약 스타일 */
+.cost-summary-aws {
+    background: linear-gradient(135deg, #FF9900 0%, #FF6600 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+/* 환율 정보 */
+.exchange-rate {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    opacity: 0.8;
+    font-size: 0.9em;
+}
+
+/* 비용 비교 섹션 */
+.cost-comparison {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    border: 2px solid #dee2e6;
+}
+
+.comparison-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 8px 0;
+}
+
+.comparison-label {
+    font-weight: 500;
+    color: #495057;
+}
+
+.comparison-value {
+    font-size: 1.1em;
+    font-weight: bold;
+}
+
+.aws-cheaper {
+    color: #FF6600;
+}
+
+.ncp-cheaper {
+    color: #00A32A;
+}
+
+/* 클라우드 상세 테이블 컨테이너 */
+.cloud-detail-tables {
+    margin-top: 30px;
+}
+
+.cloud-detail-tables h6 {
+    color: #495057;
+    font-weight: 600;
+    margin-bottom: 15px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e9ecef;
+}
