@@ -205,7 +205,7 @@ def api_calculate():
             response_data['msp_cost_analysis'] = msp_cost_analysis
         
         # 세션에 계산 결과 저장 (PDF 생성용)
-        session['last_calculation'] = {
+        calculation_data = {
             'resources': resources_dict,
             'hardware_spec': asdict(hardware_spec),
             'gpu_comparisons': gpu_comparisons,
@@ -225,6 +225,13 @@ def api_calculate():
                 'gpu_type': data.get('gpu_type', 'auto')
             }
         }
+        
+        session['last_calculation'] = calculation_data
+        
+        # 임시 파일에도 저장 (Playwright 접근용)
+        temp_data_path = os.path.join(tempfile.gettempdir(), 'last_calculation.json')
+        with open(temp_data_path, 'w', encoding='utf-8') as f:
+            json.dump(calculation_data, f, ensure_ascii=False, indent=2)
         
         return jsonify(response_data)
         
@@ -729,12 +736,16 @@ def generate_pdf_playwright():
         temp_pdf_path = os.path.join(tempfile.gettempdir(), pdf_filename)
         
         # 현재 URL 구성 (출력 모드) - Docker 내부에서는 localhost:5000 사용
+        # 세션 ID를 URL 파라미터로 전달
+        import flask
+        session_id = flask.session.get('_id', flask.session.sid if hasattr(flask.session, 'sid') else 'default')
+        
         if request.headers.get('Host', '').startswith('localhost:5001'):
             # 외부에서 5001로 접근하지만 내부에서는 5000 사용
-            print_url = "http://localhost:5000/?print=true"
+            print_url = f"http://localhost:5000/?print=true&session_id={session_id}"
         else:
             base_url = request.url_root.rstrip('/')
-            print_url = f"{base_url}/?print=true"
+            print_url = f"{base_url}/?print=true&session_id={session_id}"
         
         # Node.js Playwright 스크립트 실행
         try:
@@ -784,10 +795,25 @@ def generate_pdf_playwright():
 def get_last_calculation():
     """마지막 계산 결과 조회 (출력 모드용)"""
     try:
-        if 'last_calculation' not in session:
-            return jsonify({'success': False, 'error': '계산 결과가 없습니다.'}), 404
+        # 먼저 임시 파일에서 데이터 읽기 시도
+        temp_data_path = os.path.join(tempfile.gettempdir(), 'last_calculation.json')
+        calculation_data = None
         
-        calculation_data = session['last_calculation']
+        if os.path.exists(temp_data_path):
+            try:
+                with open(temp_data_path, 'r', encoding='utf-8') as f:
+                    calculation_data = json.load(f)
+                logging.info("임시 파일에서 계산 데이터 로드 성공")
+            except Exception as e:
+                logging.error(f"임시 파일 읽기 실패: {e}")
+        
+        # 임시 파일이 없으면 세션에서 시도
+        if not calculation_data and 'last_calculation' in session:
+            calculation_data = session['last_calculation']
+            logging.info("세션에서 계산 데이터 로드 성공")
+        
+        if not calculation_data:
+            return jsonify({'success': False, 'error': '계산 결과가 없습니다.'}), 404
         
         # 필요한 형태로 데이터 재구성
         response_data = {
