@@ -461,11 +461,11 @@ class ECPHardwareCalculator:
             
             # 서버 스펙 고정 (32코어, 128GB), 대수와 GPU로만 스케일링
             fixed_cpu = 32  # 고정 32코어
-            fixed_ram = 128  # 고정 128GB RAM
+            fixed_ram = 80  # 고정 80GB RAM (최대 제한)
             gpu_count = resources.gpu['nlp']
             
             # 스토리지만 GPU 수에 따라 조정
-            scaled_storage = max(4.0, gpu_count * 1.0)  # GPU당 1TB씩 증가, 최소 4TB
+            # scaled_storage = max(4.0, gpu_count * 1.0)  # GPU당 1TB씩 증가, 최소 4TB
             
             # NLP 종속성 정보 생성
             nlp_dependency = self._format_nlp_dependency(resources.nlp_breakdown)
@@ -475,7 +475,7 @@ class ECPHardwareCalculator:
                 'count': nlp_servers_needed,
                 'cpu_cores': fixed_cpu,
                 'ram_gb': fixed_ram,
-                'storage_nvme_tb': scaled_storage,
+                'storage_nvme_tb': 0.5,  # 500GB 고정
                 'gpu_per_server': gpu_per_server,
                 'purpose': f'NLP 자연어 처리 ({nlp_dependency})',
                 'gpu_allocation': {
@@ -500,11 +500,11 @@ class ECPHardwareCalculator:
             
             # 서버 스펙 고정 (32코어, 128GB), 대수와 GPU로만 스케일링
             fixed_cpu = 32  # 고정 32코어
-            fixed_ram = 128  # 고정 128GB RAM
+            fixed_ram = 80  # 고정 80GB RAM (최대 제한)
             gpu_count = resources.gpu['aicm']
             
             # 스토리지만 GPU 수에 따라 조정
-            scaled_storage = max(4.0, gpu_count * 1.0)  # GPU당 1TB씩 증가, 최소 4TB
+            # scaled_storage = max(4.0, gpu_count * 1.0)  # GPU당 1TB씩 증가, 최소 4TB
             
             # AICM 종속성 정보 생성
             aicm_dependency = self._format_aicm_dependency(resources.aicm_breakdown)
@@ -514,7 +514,7 @@ class ECPHardwareCalculator:
                 'count': aicm_servers_needed,
                 'cpu_cores': fixed_cpu,
                 'ram_gb': fixed_ram,
-                'storage_nvme_tb': scaled_storage,
+                'storage_nvme_tb': 0.5,  # 500GB 고정
                 'gpu_per_server': gpu_per_server,
                 'purpose': f'AICM 벡터 검색 RAG ({aicm_dependency})',
                 'gpu_allocation': {

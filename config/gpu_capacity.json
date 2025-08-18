@@ -10,7 +10,7 @@
         "power_watts": 70,
         "recommended_per_server": 4,
         "cpu_cores": 16,
-        "ram_gb": 64
+        "ram_gb": 80
       },
       "processing_capacity": {
         "tts": {
@@ -44,7 +44,7 @@
         "power_watts": 300,
         "recommended_per_server": 2,
         "cpu_cores": 32,
-        "ram_gb": 128
+        "ram_gb": 80
       },
       "processing_capacity": {
         "tts": {
@@ -79,7 +79,7 @@
         "power_watts": 300,
         "recommended_per_server": 2,
         "cpu_cores": 32,
-        "ram_gb": 128
+        "ram_gb": 80
       },
       "processing_capacity": {
         "tts": {
