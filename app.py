@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, jsonify, send_file, session
 from models.calculator import ECPHardwareCalculator, asdict
 from models.aws_mapper import generate_aws_cost_analysis
 from models.ncp_mapper import generate_ncp_cost_analysis
+from models.msp_calculator import generate_msp_cost_analysis
 from utils.pdf_generator import HardwarePDFGenerator
 import json
 import logging
@@ -103,6 +104,28 @@ def api_calculate():
             logging.error(f"NCP 비용 분석 실패: {e}")
             ncp_cost_analysis = None
         
+        # MSP 서비스 비용 계산
+        msp_cost_analysis = None
+        if aws_cost_analysis and ncp_cost_analysis:
+            try:
+                # 환율 적용하여 AWS 비용을 원화로 변환
+                exchange_rate = 1350  # USD to KRW
+                aws_monthly_krw = aws_cost_analysis['total_monthly_cost_usd'] * exchange_rate
+                ncp_monthly_krw = ncp_cost_analysis['total_monthly_cost_krw']
+                
+                # 기본값으로 Standard 레벨 적용
+                msp_cost_analysis = generate_msp_cost_analysis(
+                    aws_monthly_krw, 
+                    ncp_monthly_krw, 
+                    aws_level="standard", 
+                    ncp_level="standard"
+                )
+                logging.info(f"MSP 비용 분석 완료: AWS 총비용 ₩{msp_cost_analysis['aws_total_cost_krw']:,.0f}, NCP 총비용 ₩{msp_cost_analysis['ncp_total_cost_krw']:,.0f}")
+                
+            except Exception as e:
+                logging.error(f"MSP 비용 분석 실패: {e}")
+                msp_cost_analysis = None
+        
         # PDF 생성용 상세 데이터 세션에 저장
         session['last_calculation'] = {
             'inputs': requirements,
@@ -117,7 +140,8 @@ def api_calculate():
             'gpu_type': gpu_type.upper(),
             'timestamp': datetime.now().isoformat(),
             'aws_cost_analysis': aws_cost_analysis,
-            'ncp_cost_analysis': ncp_cost_analysis
+            'ncp_cost_analysis': ncp_cost_analysis,
+            'msp_cost_analysis': msp_cost_analysis
         }
         
         response_data = {
@@ -136,6 +160,10 @@ def api_calculate():
         # NCP 비용 분석이 성공한 경우에만 추가
         if ncp_cost_analysis:
             response_data['ncp_cost_analysis'] = ncp_cost_analysis
+        
+        # MSP 비용 분석이 성공한 경우에만 추가
+        if msp_cost_analysis:
+            response_data['msp_cost_analysis'] = msp_cost_analysis
         
         return jsonify(response_data)
         

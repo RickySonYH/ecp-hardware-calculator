@@ -715,3 +715,16 @@ body {
     padding-bottom: 8px;
     border-bottom: 2px solid #e9ecef;
 }
+
+/* MSP 비용 강조 스타일 */
+.total-cost {
+    border-top: 2px solid rgba(255, 255, 255, 0.3);
+    margin-top: 10px;
+    padding-top: 10px;
+    font-weight: bold;
+}
+
+.total-cost .cost-value {
+    font-size: 1.3em;
+    font-weight: bold;
+}
