@@ -431,12 +431,13 @@ class ECPHardwareCalculator:
         Returns:
             계산된 RAM (GB)
         """
-        # 기본 RAM의 1.5배 ~ 최대 RAM 사이에서 워크로드 강도에 따라 조정
-        min_multiplier = 1.5  # 최소 1.5배
+        # 기본 RAM의 1.25배 ~ 최대 RAM 사이에서 워크로드 강도에 따라 조정 (가중치 절반으로 축소)
+        min_multiplier = 1.25  # 최소 1.25배 (기존 1.5배에서 축소)
         max_multiplier = max_ram / base_ram  # 최대 배수는 max_ram 기준
         
-        # 워크로드 강도에 따른 배수 계산
-        multiplier = min_multiplier + (max_multiplier - min_multiplier) * workload_intensity
+        # 워크로드 강도에 따른 배수 계산 (가중치 범위 축소)
+        effective_intensity = workload_intensity * 0.5  # 가중치 영향도를 절반으로 축소
+        multiplier = min_multiplier + (max_multiplier - min_multiplier) * effective_intensity
         
         # 계산된 RAM
         calculated_ram = int(base_ram * multiplier)
