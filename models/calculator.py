@@ -597,7 +597,7 @@ class ECPHardwareCalculator:
                     'count': instance['count'],
                     'cpu_cores': instance['cpu_cores'],
                     'ram_gb': instance['ram_gb'],
-                    'storage_ssd_tb': server_storage,  # 서버별 담당 채널에 따른 스토리지
+                    'storage_ssd_tb': 0.5,  # 500GB 고정
                     'purpose': f'음성 인식 전용 (1코어당 6.5채널, 총 {server_cores}코어) - {stt_dependency}',
                     'cpu_allocation': {
                         'stt': f"{resources.cpu['stt']:.1f}",
@@ -626,7 +626,7 @@ class ECPHardwareCalculator:
                     'count': total_ta_count,
                     'cpu_cores': main_instance['cpu_cores'],
                     'ram_gb': main_instance['ram_gb'],
-                    'storage_ssd_tb': total_ta_storage,
+                    'storage_ssd_tb': 0.5,  # 500GB 고정
                     'purpose': f'TA {int(resources.ta_channels)}채널 CPU 후처리 (NLP GPU 연동, 총 {total_ta_cores}코어)',
                     'cpu_allocation': {
                         'stt': '0.0',
@@ -648,7 +648,7 @@ class ECPHardwareCalculator:
                     'count': instance['count'],
                     'cpu_cores': instance['cpu_cores'],
                     'ram_gb': instance['ram_gb'],
-                    'storage_ssd_tb': qa_storage,  # 채널당 10GB
+                    'storage_ssd_tb': 0.5,  # 500GB 고정
                     'purpose': f'QA {qa_channels}채널 품질 평가 (일일 {qa_channels * 200:,}건 처리, 20% 동시)',
                     'cpu_allocation': {
                         'stt': '0.0',
