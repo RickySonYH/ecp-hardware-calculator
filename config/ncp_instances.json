@@ -73,7 +73,7 @@
   },
   "c2-standard-8": {
     "vcpu": 8,
-    "memory_gb": 16,
+    "memory_gb": 32,
     "gpu_count": 0,
     "gpu_type": "",
     "monthly_cost_krw": 168000,
@@ -81,7 +81,7 @@
   },
   "c2-standard-16": {
     "vcpu": 16,
-    "memory_gb": 32,
+    "memory_gb": 64,
     "gpu_count": 0,
     "gpu_type": "",
     "monthly_cost_krw": 336000,
@@ -89,7 +89,7 @@
   },
   "c2-standard-32": {
     "vcpu": 32,
-    "memory_gb": 64,
+    "memory_gb": 128,
     "gpu_count": 0,
     "gpu_type": "",
     "monthly_cost_krw": 672000,
@@ -97,7 +97,7 @@
   },
   "c2-standard-48": {
     "vcpu": 48,
-    "memory_gb": 96,
+    "memory_gb": 192,
     "gpu_count": 0,
     "gpu_type": "",
     "monthly_cost_krw": 1008000,
@@ -105,7 +105,7 @@
   },
   "c2-standard-64": {
     "vcpu": 64,
-    "memory_gb": 128,
+    "memory_gb": 256,
     "gpu_count": 0,
     "gpu_type": "",
     "monthly_cost_krw": 1344000,
