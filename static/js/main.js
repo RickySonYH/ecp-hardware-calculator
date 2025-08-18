@@ -157,9 +157,7 @@ function displayResults(data) {
         console.log('DEBUG: data 전체 구조:', JSON.stringify(data, null, 2));
     }
     
-    // 권장사항 표시
-    displayRecommendations(data.recommendations);
-    
+
     // AWS 비용 분석 표시
     if (data.aws_cost_analysis) {
         displayAWSCostAnalysis(data.aws_cost_analysis);
@@ -662,25 +660,7 @@ function showDebugInfo() {
     }
 }
 
-// 권장사항 표시
-function displayRecommendations(recommendations) {
-    const recDiv = document.getElementById('recommendations');
-    
-    let html = `
-        <div class="alert alert-success">
-            <strong>권장 GPU:</strong> ${recommendations.gpu_type.toUpperCase()}
-        </div>
-    `;
-    
-    if (recommendations.scaling_notes && recommendations.scaling_notes.length > 0) {
-        html += '<h6>스케일링 권장사항:</h6>';
-        recommendations.scaling_notes.forEach(note => {
-            html += `<div class="recommendation-item">${note}</div>`;
-        });
-    }
-    
-    recDiv.innerHTML = html;
-}
+
 
 // 에러 표시
 function showError(message) {

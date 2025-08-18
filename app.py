@@ -115,10 +115,7 @@ def api_calculate():
             'hardware_specification': asdict(hardware_spec),
             'gpu_comparisons': gpu_comparisons,
             'server_config_table': server_config_table,
-            'recommendations': {
-                'gpu_type': gpu_comparisons['recommendation'],
-                'scaling_notes': _generate_scaling_notes(resources)
-            }
+
         }
         
         # AWS 비용 분석이 성공한 경우에만 추가
@@ -151,18 +148,7 @@ def api_settings(setting_type):
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 400
 
-def _generate_scaling_notes(resources):
-    """스케일링 권장사항 생성"""
-    notes = []
-    
-    if resources.gpu['total'] > 20:
-        notes.append("대규모 환경: 클러스터 관리 도구 필요")
-    if resources.cpu['total'] > 200:
-        notes.append("고부하: CPU 서버 이중화 권장")
-    if resources.network['total'] > 1000:
-        notes.append("고대역폭: 전용 네트워크 인프라 검토")
-        
-    return notes
+
 
 @app.route('/api/generate-pdf', methods=['POST'])
 def generate_pdf():
