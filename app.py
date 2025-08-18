@@ -47,6 +47,9 @@ def api_calculate():
         resources, hardware_spec = calculator.calculate_hardware_requirements(requirements, gpu_type)
         gpu_comparisons = calculator.compare_gpu_options(requirements)
         
+        # 실제 메모리 요구사항 계산
+        actual_memory_gb = calculator._calculate_actual_memory_requirements(hardware_spec)
+        
         # 서버 구성 상세 테이블 생성
         server_config_table = calculator.generate_server_config_table(hardware_spec)
         
@@ -171,9 +174,13 @@ def api_calculate():
             'msp_cost_analysis': msp_cost_analysis
         }
         
+        # 리소스에 실제 메모리 정보 추가
+        resources_dict = asdict(resources)
+        resources_dict['actual_memory_gb'] = actual_memory_gb
+        
         response_data = {
             'success': True,
-            'resources': asdict(resources),
+            'resources': resources_dict,
             'hardware_specification': asdict(hardware_spec),
             'gpu_comparisons': gpu_comparisons,
             'server_config_table': server_config_table,

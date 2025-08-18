@@ -339,8 +339,8 @@ function displayResourceRequirements(resources) {
             <div class="col-12">
                 <div class="text-center">
                     <h6 class="text-muted">메모리 요구사항</h6>
-                    <h4 class="text-success">${(resources.cpu.total * 4).toFixed(0)} GB</h4>
-                    <small class="text-muted">CPU 1코어당 4GB RAM 기준</small>
+                    <h4 class="text-success">${resources.actual_memory_gb ? resources.actual_memory_gb.toFixed(0) : (resources.cpu.total * 2.8).toFixed(0)} GB</h4>
+                    <small class="text-muted">서버별 차등 할당 (일반 2GB/코어, 데이터 4GB/코어)</small>
                 </div>
             </div>
         </div>

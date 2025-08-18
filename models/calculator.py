@@ -108,6 +108,9 @@ class ECPHardwareCalculator:
         # 하드웨어 사양 생성
         hardware_spec = self._generate_hardware_specification(resources, total_req, total_channels)
         
+        # 실제 메모리 요구사항 계산
+        actual_memory_gb = self._calculate_actual_memory_requirements(hardware_spec)
+        
         return resources, hardware_spec
     
 
@@ -449,6 +452,24 @@ class ECPHardwareCalculator:
         logging.info(f"🔧 동적 GPU RAM 계산: base_ram={base_ram}GB, workload_intensity={workload_intensity:.2f}, multiplier={multiplier:.2f}, calculated_ram={calculated_ram}GB, final_ram={final_ram}GB")
         
         return final_ram
+
+    def _calculate_actual_memory_requirements(self, hardware_spec: 'HardwareSpecification') -> float:
+        """실제 메모리 요구사항 계산"""
+        total_memory = 0.0
+        
+        # GPU 서버 메모리
+        for server in hardware_spec.gpu_servers:
+            total_memory += server['ram_gb'] * server['count']
+        
+        # CPU 서버 메모리
+        for server in hardware_spec.cpu_servers:
+            total_memory += server['ram_gb'] * server['count']
+        
+        # 인프라 서버 메모리
+        for server in hardware_spec.infrastructure_servers:
+            total_memory += server['ram_gb'] * server['count']
+        
+        return total_memory
 
     def _generate_hardware_specification(self, resources: ResourceCalculation, requirements: Dict[str, int], total_channels: int = 0) -> HardwareSpecification:
         """하드웨어 사양 생성"""
