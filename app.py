@@ -706,9 +706,13 @@ def generate_pdf_playwright():
         pdf_filename = f"{project_title.replace(' ', '_')}_{uuid.uuid4().hex[:8]}.pdf"
         temp_pdf_path = os.path.join(tempfile.gettempdir(), pdf_filename)
         
-        # 현재 URL 구성 (출력 모드)
-        base_url = request.url_root.rstrip('/')
-        print_url = f"{base_url}/?print=true"
+        # 현재 URL 구성 (출력 모드) - Docker 내부에서는 localhost:5000 사용
+        if request.headers.get('Host', '').startswith('localhost:5001'):
+            # 외부에서 5001로 접근하지만 내부에서는 5000 사용
+            print_url = "http://localhost:5000/?print=true"
+        else:
+            base_url = request.url_root.rstrip('/')
+            print_url = f"{base_url}/?print=true"
         
         # Node.js Playwright 스크립트 실행
         try:
