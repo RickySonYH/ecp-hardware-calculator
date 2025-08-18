@@ -1434,17 +1434,62 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
         ncpAnnualKRW = ncpData.total_annual_cost_krw;
     }
     
-    // MSP 비용 정보
-    let awsMspCost = 0;
-    let ncpMspCost = 0;
-    let awsTotalWithMsp = awsCostKRW;
-    let ncpTotalWithMsp = ncpCostKRW;
-    
+    // MSP 등급별 비용 정보 준비
+    let mspLevelsHTML = '';
     if (mspData) {
-        awsMspCost = mspData.aws_msp_cost_krw;
-        ncpMspCost = mspData.ncp_msp_cost_krw;
-        awsTotalWithMsp = mspData.aws_total_cost_krw;
-        ncpTotalWithMsp = mspData.ncp_total_cost_krw;
+        mspLevelsHTML = `
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="msp-levels-comparison">
+                        <h6>🛠️ MSP 서비스 등급별 비용 비교</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fab fa-aws"></i> AWS Managed Services</h6>
+                                <div class="msp-level-cards">
+                                    ${Object.entries(mspData.aws_levels).map(([level, data]) => `
+                                        <div class="msp-level-card">
+                                            <div class="msp-level-header">
+                                                <strong>${data.name}</strong> (${data.percentage}%)
+                                            </div>
+                                            <div class="msp-level-cost">
+                                                <div class="cost-breakdown">
+                                                    <span>인프라: ₩${mspData.aws_infrastructure_cost.toLocaleString()}</span>
+                                                    <span>MSP: ₩${data.msp_cost.toLocaleString()}</span>
+                                                </div>
+                                                <div class="total-cost-display">
+                                                    총계: ₩${data.total_cost.toLocaleString()}/월
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-server"></i> NCP 관리형 서비스</h6>
+                                <div class="msp-level-cards">
+                                    ${Object.entries(mspData.ncp_levels).map(([level, data]) => `
+                                        <div class="msp-level-card">
+                                            <div class="msp-level-header">
+                                                <strong>${data.name}</strong> (${data.percentage}%)
+                                            </div>
+                                            <div class="msp-level-cost">
+                                                <div class="cost-breakdown">
+                                                    <span>인프라: ₩${mspData.ncp_infrastructure_cost.toLocaleString()}</span>
+                                                    <span>MSP: ₩${data.msp_cost.toLocaleString()}</span>
+                                                </div>
+                                                <div class="total-cost-display">
+                                                    총계: ₩${data.total_cost.toLocaleString()}/월
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
     }
     
     container.innerHTML = `
@@ -1457,26 +1502,11 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
                     ${awsData ? `
                     <div class="col-md-6">
                         <div class="cost-summary-aws">
-                            <h6><i class="fab fa-aws"></i> AWS</h6>
-                            <div class="cost-item">
-                                <span class="cost-label">인프라 비용:</span>
-                                <span class="cost-value">₩${awsCostKRW.toLocaleString()}</span>
-                            </div>
-                            ${mspData ? `
-                            <div class="cost-item">
-                                <span class="cost-label">MSP 비용:</span>
-                                <span class="cost-value">₩${awsMspCost.toLocaleString()}</span>
-                            </div>
-                            <div class="cost-item total-cost">
-                                <span class="cost-label">총 월간 비용:</span>
-                                <span class="cost-value">₩${awsTotalWithMsp.toLocaleString()}</span>
-                            </div>
-                            ` : `
+                            <h6><i class="fab fa-aws"></i> AWS 인프라 비용</h6>
                             <div class="cost-item">
                                 <span class="cost-label">월간 비용:</span>
                                 <span class="cost-value">₩${awsCostKRW.toLocaleString()}</span>
                             </div>
-                            `}
                             <div class="exchange-rate">
                                 <small>환율: $1 = ₩${exchangeRate.toLocaleString()}</small>
                             </div>
@@ -1487,30 +1517,17 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
                     ${ncpData ? `
                     <div class="col-md-6">
                         <div class="cost-summary-ncp">
-                            <h6><i class="fas fa-server"></i> 네이버 클라우드</h6>
-                            <div class="cost-item">
-                                <span class="cost-label">인프라 비용:</span>
-                                <span class="cost-value">₩${ncpCostKRW.toLocaleString()}</span>
-                            </div>
-                            ${mspData ? `
-                            <div class="cost-item">
-                                <span class="cost-label">MSP 비용:</span>
-                                <span class="cost-value">₩${ncpMspCost.toLocaleString()}</span>
-                            </div>
-                            <div class="cost-item total-cost">
-                                <span class="cost-label">총 월간 비용:</span>
-                                <span class="cost-value">₩${ncpTotalWithMsp.toLocaleString()}</span>
-                            </div>
-                            ` : `
+                            <h6><i class="fas fa-server"></i> NCP 인프라 비용</h6>
                             <div class="cost-item">
                                 <span class="cost-label">월간 비용:</span>
                                 <span class="cost-value">₩${ncpCostKRW.toLocaleString()}</span>
                             </div>
-                            `}
                         </div>
                     </div>
                     ` : ""}
                 </div>
+                
+                ${mspLevelsHTML}
                 
                 ${awsData && ncpData ? `
                 <div class="row mb-4">

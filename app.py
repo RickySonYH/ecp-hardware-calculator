@@ -104,7 +104,7 @@ def api_calculate():
             logging.error(f"NCP 비용 분석 실패: {e}")
             ncp_cost_analysis = None
         
-        # MSP 서비스 비용 계산
+        # MSP 서비스 비용 계산 (모든 등급)
         msp_cost_analysis = None
         if aws_cost_analysis and ncp_cost_analysis:
             try:
@@ -113,14 +113,41 @@ def api_calculate():
                 aws_monthly_krw = aws_cost_analysis['total_monthly_cost_usd'] * exchange_rate
                 ncp_monthly_krw = ncp_cost_analysis['total_monthly_cost_krw']
                 
-                # 기본값으로 Standard 레벨 적용
-                msp_cost_analysis = generate_msp_cost_analysis(
-                    aws_monthly_krw, 
-                    ncp_monthly_krw, 
-                    aws_level="standard", 
-                    ncp_level="standard"
-                )
-                logging.info(f"MSP 비용 분석 완료: AWS 총비용 ₩{msp_cost_analysis['aws_total_cost_krw']:,.0f}, NCP 총비용 ₩{msp_cost_analysis['ncp_total_cost_krw']:,.0f}")
+                # 모든 MSP 등급의 비용 계산
+                from models.msp_calculator import MSPCalculator
+                msp_calculator = MSPCalculator()
+                
+                msp_cost_analysis = {
+                    'aws_infrastructure_cost': aws_monthly_krw,
+                    'ncp_infrastructure_cost': ncp_monthly_krw,
+                    'exchange_rate': exchange_rate,
+                    'aws_levels': {},
+                    'ncp_levels': {}
+                }
+                
+                # AWS 모든 등급 계산
+                for level in ['economy', 'standard', 'premium']:
+                    aws_analysis = msp_calculator.calculate_msp_costs(aws_monthly_krw, ncp_monthly_krw, level, 'standard')
+                    msp_cost_analysis['aws_levels'][level] = {
+                        'name': msp_calculator.msp_services['aws_managed_services'][level]['name'],
+                        'percentage': msp_calculator.msp_services['aws_managed_services'][level]['percentage'],
+                        'msp_cost': aws_analysis.aws_msp_cost,
+                        'total_cost': aws_analysis.aws_total_cost,
+                        'features': msp_calculator.msp_services['aws_managed_services'][level]['features']
+                    }
+                
+                # NCP 모든 등급 계산
+                for level in ['basic', 'standard', 'premium']:
+                    ncp_analysis = msp_calculator.calculate_msp_costs(aws_monthly_krw, ncp_monthly_krw, 'standard', level)
+                    msp_cost_analysis['ncp_levels'][level] = {
+                        'name': msp_calculator.msp_services['ncp_managed_services'][level]['name'],
+                        'percentage': msp_calculator.msp_services['ncp_managed_services'][level]['percentage'],
+                        'msp_cost': ncp_analysis.ncp_msp_cost,
+                        'total_cost': ncp_analysis.ncp_total_cost,
+                        'features': msp_calculator.msp_services['ncp_managed_services'][level]['features']
+                    }
+                
+                logging.info(f"MSP 전체 등급 비용 분석 완료")
                 
             except Exception as e:
                 logging.error(f"MSP 비용 분석 실패: {e}")
