@@ -60,10 +60,13 @@ class NCPInstanceMapper:
             return {}
     
     def find_best_match(self, required_vcpu: int, required_memory: float, 
-                       gpu_required: bool = False, gpu_count: int = 0) -> Optional[NCPInstance]:
+                       gpu_required: bool = False, gpu_count: int = 0, server_role: str = "") -> Optional[NCPInstance]:
         """요구사항에 가장 적합한 NCP 인스턴스 찾기"""
         
         suitable_instances = []
+        
+        # DB 서버인지 확인
+        is_database_server = "PostgreSQL" in server_role or "Database" in server_role
         
         for instance in self.instances.values():
             # 기본 요구사항 확인
@@ -75,7 +78,13 @@ class NCPInstanceMapper:
                 else:
                     # GPU가 필요없는 경우, GPU 인스턴스는 제외
                     if instance.gpu_count == 0:
-                        suitable_instances.append(instance)
+                        # DB 서버는 Database 카테고리만, 일반 서버는 Database 카테고리 제외
+                        if is_database_server:
+                            if instance.category == "Database":
+                                suitable_instances.append(instance)
+                        else:
+                            if instance.category != "Database":
+                                suitable_instances.append(instance)
         
         if not suitable_instances:
             return None
@@ -107,7 +116,8 @@ class NCPInstanceMapper:
                 required_vcpu=cpu_cores,
                 required_memory=ram_gb,
                 gpu_required=gpu_required,
-                gpu_count=gpu_count
+                gpu_count=gpu_count,
+                server_role=server_role
             )
             
             if ncp_instance:
