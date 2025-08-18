@@ -1533,11 +1533,11 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
                 <div class="row mb-4">
                     <div class="col-12">
                         <div class="cost-comparison">
-                            <h6>💰 비용 비교</h6>
+                            <h6>💰 인프라 비용 비교 (MSP 제외)</h6>
                             <div class="comparison-item">
                                 <span class="comparison-label">월간 비용 차이:</span>
-                                <span class="comparison-value ${awsTotalWithMsp < ncpTotalWithMsp ? "aws-cheaper" : "ncp-cheaper"}">
-                                    ${awsTotalWithMsp < ncpTotalWithMsp ? "AWS가 " : "NCP가 "}₩${Math.abs(awsTotalWithMsp - ncpTotalWithMsp).toLocaleString()} 저렴
+                                <span class="comparison-value ${awsCostKRW < ncpCostKRW ? "aws-cheaper" : "ncp-cheaper"}">
+                                    ${awsCostKRW < ncpCostKRW ? "AWS가 " : "NCP가 "}₩${Math.abs(awsCostKRW - ncpCostKRW).toLocaleString()} 저렴
                                 </span>
                             </div>
                         </div>
