@@ -6,6 +6,7 @@ from models.msp_calculator import generate_msp_cost_analysis
 from utils.pdf_generator import HardwarePDFGenerator
 import json
 import logging
+import os
 import subprocess
 import tempfile
 import uuid
