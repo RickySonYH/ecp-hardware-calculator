@@ -8,8 +8,14 @@ RUN apt-get update && apt-get install -y \
     gcc \
     fonts-nanum \
     fontconfig \
+    curl \
+    gnupg \
     && rm -rf /var/lib/apt/lists/* \
     && fc-cache -fv
+
+# Node.js 설치
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    && apt-get install -y nodejs
 
 # Python 의존성 설치
 COPY requirements.txt .
@@ -17,6 +23,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # 애플리케이션 코드 복사
 COPY . .
+
+# Node.js 의존성 설치
+RUN npm install && npm run install-playwright
 
 # 포트 노출
 EXPOSE 5000

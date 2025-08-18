@@ -6,6 +6,9 @@ from models.msp_calculator import generate_msp_cost_analysis
 from utils.pdf_generator import HardwarePDFGenerator
 import json
 import logging
+import subprocess
+import tempfile
+import uuid
 from datetime import datetime
 
 # 로깅 설정
@@ -685,6 +688,105 @@ def log_webpage_result(hardware_spec, requirements):
         logging.info(f"  - {server['type']} x{server['count']}대: {server['purpose']}")
     
     logging.info("=== 🌐 웹페이지 결과 로깅 완료 ===\n")
+
+@app.route('/api/generate-pdf-playwright', methods=['POST'])
+def generate_pdf_playwright():
+    """Playwright를 사용한 PDF 생성"""
+    try:
+        data = request.get_json()
+        project_title = data.get('projectTitle', 'ECP-AI 하드웨어 사양서')
+        
+        # 현재 계산 결과가 있는지 확인
+        if 'last_calculation' not in session:
+            return jsonify({'success': False, 'error': '계산 결과가 없습니다. 먼저 하드웨어 계산을 실행해주세요.'}), 400
+        
+        # 임시 파일명 생성
+        pdf_filename = f"{project_title.replace(' ', '_')}_{uuid.uuid4().hex[:8]}.pdf"
+        temp_pdf_path = os.path.join(tempfile.gettempdir(), pdf_filename)
+        
+        # 현재 URL 구성 (출력 모드)
+        base_url = request.url_root.rstrip('/')
+        print_url = f"{base_url}/?print=true"
+        
+        # Node.js Playwright 스크립트 실행
+        try:
+            result = subprocess.run([
+                'node', 'pdf_generator.js',
+                print_url,
+                temp_pdf_path,
+                json.dumps({
+                    'format': 'A3',
+                    'landscape': True,
+                    'printBackground': True
+                })
+            ], 
+            cwd=os.path.dirname(__file__),
+            capture_output=True, 
+            text=True, 
+            timeout=60
+            )
+            
+            if result.returncode != 0:
+                logging.error(f"Playwright PDF 생성 실패: {result.stderr}")
+                return jsonify({'success': False, 'error': f'PDF 생성 실패: {result.stderr}'}), 500
+            
+            # 생성된 PDF 파일 확인
+            if not os.path.exists(temp_pdf_path):
+                return jsonify({'success': False, 'error': 'PDF 파일이 생성되지 않았습니다.'}), 500
+            
+            # PDF 파일 전송
+            return send_file(
+                temp_pdf_path,
+                as_attachment=True,
+                download_name=pdf_filename,
+                mimetype='application/pdf'
+            )
+            
+        except subprocess.TimeoutExpired:
+            return jsonify({'success': False, 'error': 'PDF 생성 시간 초과 (60초)'}), 500
+        except Exception as e:
+            logging.error(f"Playwright 실행 오류: {e}")
+            return jsonify({'success': False, 'error': f'PDF 생성 오류: {str(e)}'}), 500
+        
+    except Exception as e:
+        logging.error(f"PDF 생성 요청 처리 오류: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/get-last-calculation', methods=['GET'])
+def get_last_calculation():
+    """마지막 계산 결과 조회 (출력 모드용)"""
+    try:
+        if 'last_calculation' not in session:
+            return jsonify({'success': False, 'error': '계산 결과가 없습니다.'}), 404
+        
+        calculation_data = session['last_calculation']
+        
+        # 필요한 형태로 데이터 재구성
+        response_data = {
+            'success': True,
+            'calculation_data': {
+                'resources': calculation_data.get('resources'),
+                'hardware_specification': calculation_data.get('hardware_spec'),
+                'gpu_comparisons': calculation_data.get('gpu_comparisons'),
+                'server_config_table': calculation_data.get('server_config_table'),
+                'aws_cost_analysis': calculation_data.get('aws_cost_analysis'),
+                'ncp_cost_analysis': calculation_data.get('ncp_cost_analysis'),
+                'msp_cost_analysis': calculation_data.get('msp_cost_analysis'),
+                'inputs': calculation_data.get('inputs')
+            }
+        }
+        
+        return jsonify(response_data)
+        
+    except Exception as e:
+        logging.error(f"마지막 계산 결과 조회 오류: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/')
+def index():
+    """메인 페이지 (출력 모드 지원)"""
+    print_mode = request.args.get('print') == 'true'
+    return render_template('index.html', print_mode=print_mode)
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

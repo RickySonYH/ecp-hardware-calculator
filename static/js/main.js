@@ -820,8 +820,8 @@ function debounce(func, wait) {
     };
 }
 
-// PDF 보고서 다운로드 함수 (결과 데이터 기반)
-function downloadPDF() {
+// PDF 보고서 다운로드 함수 (Playwright 기반)
+async function downloadPDF() {
     try {
         // PDF 상태 표시
         const pdfStatus = document.getElementById('pdfStatus');
@@ -830,7 +830,7 @@ function downloadPDF() {
         if (pdfStatus && pdfBtn) {
             pdfStatus.style.display = 'block';
             pdfBtn.disabled = true;
-            pdfBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>PDF 출력 준비 중...';
+            pdfBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>PDF 생성 중...';
         }
         
         // 계산 결과 확인
@@ -839,59 +839,66 @@ function downloadPDF() {
             throw new Error('계산 결과가 없습니다. 먼저 하드웨어 계산을 실행해주세요.');
         }
         
-        // PDF용 프로젝트 제목 설정
-        const projectTitle = document.getElementById('projectTitle')?.value || '';
-        const pdfTitleElement = document.getElementById('pdfProjectTitle');
-        if (pdfTitleElement && projectTitle.trim()) {
-            pdfTitleElement.textContent = projectTitle.trim();
-        } else if (pdfTitleElement) {
-            pdfTitleElement.textContent = 'ECP-AI 하드웨어 사양서';
-        }
-        
-        // PDF용 입력값 요약 표시
-        updateInputSummaryForPDF();
-        
-        // 입력값 요약 섹션 표시
-        const inputSummary = document.getElementById('inputSummary');
-        if (inputSummary) {
-            inputSummary.style.display = 'block';
-        }
+        // 프로젝트 제목 가져오기
+        const projectTitle = document.getElementById('projectTitle')?.value || 'ECP-AI 하드웨어 사양서';
         
         // 상태 업데이트
         if (pdfStatus) {
-            pdfStatus.innerHTML = '<small class="text-info">📄 출력 대화상자를 여는 중...</small>';
+            pdfStatus.innerHTML = '<small class="text-info">📄 서버에서 PDF 생성 중...</small>';
         }
         
-        // 브라우저 출력 대화상자 열기 (A3 가로 사이즈)
-        setTimeout(() => {
-            window.print();
-            
-            // 출력 완료 후 상태 복구
-            if (pdfStatus && pdfBtn) {
-                pdfStatus.innerHTML = '<small class="text-success">✅ 출력 대화상자 열림 - A3 가로를 선택하세요!</small>';
-                pdfBtn.disabled = false;
-                pdfBtn.innerHTML = '<i class="fas fa-print me-2"></i>PDF 출력';
-                
-                // 5초 후 상태 메시지 숨김
-                setTimeout(() => {
-                    pdfStatus.style.display = 'none';
-                }, 5000);
-            }
-        }, 500);
+        // Playwright PDF 생성 API 호출
+        const response = await fetch('/api/generate-pdf-playwright', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                projectTitle: projectTitle
+            })
+        });
         
-        console.log('PDF 출력 대화상자 열림 - A3 가로 사이즈를 선택하세요');
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'PDF 생성 실패');
+        }
+        
+        // PDF 파일 다운로드
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${projectTitle.replace(/[^a-zA-Z0-9가-힣]/g, '_')}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        // 성공 상태 표시
+        if (pdfStatus && pdfBtn) {
+            pdfStatus.innerHTML = '<small class="text-success">✅ PDF 다운로드 완료!</small>';
+            pdfBtn.disabled = false;
+            pdfBtn.innerHTML = '<i class="fas fa-download me-2"></i>PDF 다운로드';
+            
+            // 3초 후 상태 메시지 숨김
+            setTimeout(() => {
+                pdfStatus.style.display = 'none';
+            }, 3000);
+        }
+        
+        console.log('PDF 다운로드 완료');
         
     } catch (error) {
-        console.error('PDF 출력 오류:', error);
-        alert(`PDF 출력 중 오류가 발생했습니다: ${error.message}`);
+        console.error('PDF 생성 오류:', error);
+        alert(`PDF 다운로드 중 오류가 발생했습니다: ${error.message}`);
         
         // 오류 상태 복구
         const pdfStatus = document.getElementById('pdfStatus');
         const pdfBtn = document.getElementById('pdfDownloadBtn');
         if (pdfStatus && pdfBtn) {
-            pdfStatus.innerHTML = '<small class="text-danger">❌ PDF 출력 실패</small>';
+            pdfStatus.innerHTML = '<small class="text-danger">❌ PDF 생성 실패</small>';
             pdfBtn.disabled = false;
-            pdfBtn.innerHTML = '<i class="fas fa-print me-2"></i>PDF 출력';
+            pdfBtn.innerHTML = '<i class="fas fa-download me-2"></i>PDF 다운로드';
             
             setTimeout(() => {
                 pdfStatus.style.display = 'none';

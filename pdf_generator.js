@@ -1,0 +1,92 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+async function generatePDF(url, outputPath, options = {}) {
+    const browser = await chromium.launch({
+        headless: true,
+        args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+    
+    try {
+        const page = await browser.newPage();
+        
+        // 페이지 로드 및 대기
+        await page.goto(url, { 
+            waitUntil: 'networkidle',
+            timeout: 30000 
+        });
+        
+        // 차트 렌더링 완료 대기
+        await page.waitForTimeout(3000);
+        
+        // 모든 차트가 로드될 때까지 대기
+        await page.waitForFunction(() => {
+            const charts = document.querySelectorAll('canvas');
+            return Array.from(charts).every(canvas => canvas.width > 0);
+        }, { timeout: 10000 });
+        
+        // PDF 생성 옵션
+        const pdfOptions = {
+            format: 'A3',
+            landscape: true,
+            printBackground: true,
+            margin: {
+                top: '1cm',
+                bottom: '1cm',
+                left: '1cm',
+                right: '1cm'
+            },
+            preferCSSPageSize: true,
+            ...options
+        };
+        
+        // PDF 생성
+        const pdfBuffer = await page.pdf(pdfOptions);
+        
+        // 파일 저장
+        fs.writeFileSync(outputPath, pdfBuffer);
+        
+        console.log(`PDF 생성 완료: ${outputPath}`);
+        return true;
+        
+    } catch (error) {
+        console.error('PDF 생성 오류:', error);
+        return false;
+    } finally {
+        await browser.close();
+    }
+}
+
+// 명령행 인자 처리
+async function main() {
+    const args = process.argv.slice(2);
+    
+    if (args.length < 2) {
+        console.error('사용법: node pdf_generator.js <URL> <OUTPUT_PATH> [OPTIONS]');
+        process.exit(1);
+    }
+    
+    const url = args[0];
+    const outputPath = args[1];
+    const options = args[2] ? JSON.parse(args[2]) : {};
+    
+    console.log(`PDF 생성 시작: ${url} -> ${outputPath}`);
+    
+    const success = await generatePDF(url, outputPath, options);
+    
+    if (success) {
+        console.log('PDF 생성 성공');
+        process.exit(0);
+    } else {
+        console.error('PDF 생성 실패');
+        process.exit(1);
+    }
+}
+
+// 직접 실행 시
+if (require.main === module) {
+    main();
+}
+
+module.exports = { generatePDF };
