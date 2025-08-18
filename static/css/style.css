@@ -498,3 +498,99 @@ body {
     border-top: none;
     border-radius: 0 0 15px 15px;
 }
+
+/* AWS 비용 분석 스타일 */
+.cost-summary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.cost-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.cost-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.cost-label {
+    font-weight: 500;
+    opacity: 0.9;
+}
+
+.cost-value {
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.chart-container {
+    position: relative;
+    height: 250px;
+    padding: 10px;
+}
+
+.aws-detail-table-container {
+    margin-top: 20px;
+}
+
+.aws-detail-table-container h6 {
+    color: #495057;
+    font-weight: 600;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #e9ecef;
+    padding-bottom: 8px;
+}
+
+/* AWS 테이블 스타일 */
+#awsDetailTable .table {
+    margin-bottom: 0;
+}
+
+#awsDetailTable .table th {
+    background-color: #343a40;
+    color: white;
+    font-weight: 600;
+    border: none;
+    padding: 12px 8px;
+}
+
+#awsDetailTable .table td {
+    padding: 12px 8px;
+    vertical-align: middle;
+    border-top: 1px solid #dee2e6;
+}
+
+#awsDetailTable .table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+
+#awsDetailTable .table-hover tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.1);
+    cursor: pointer;
+}
+
+/* 비용 강조 */
+#awsDetailTable .text-end {
+    font-weight: 600;
+    color: #28a745;
+}
+
+/* 반응형 차트 */
+@media (max-width: 768px) {
+    .chart-container {
+        height: 200px;
+    }
+    
+    .cost-summary {
+        margin-bottom: 20px;
+    }
+}

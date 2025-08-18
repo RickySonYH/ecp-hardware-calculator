@@ -160,6 +160,11 @@ function displayResults(data) {
     // 권장사항 표시
     displayRecommendations(data.recommendations);
     
+    // AWS 비용 분석 표시
+    if (data.aws_cost_analysis) {
+        displayAWSCostAnalysis(data.aws_cost_analysis);
+    }
+    
     // PDF 다운로드 버튼 표시
     const pdfBtn = document.getElementById('pdfDownloadBtn');
     if (pdfBtn) {
@@ -1072,6 +1077,179 @@ function collectCurrentResults() {
     console.log('최종 결과:', result);
     
     return result;
+}
+
+// AWS 비용 분석 표시 함수
+function displayAWSCostAnalysis(costData) {
+    console.log('=== AWS 비용 분석 표시 시작 ===');
+    console.log('비용 데이터:', costData);
+    
+    const container = document.getElementById('awsCostAnalysis');
+    if (!container) {
+        console.error('AWS 비용 분석 컨테이너를 찾을 수 없습니다.');
+        return;
+    }
+    
+    container.innerHTML = `
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cloud"></i> AWS 비용 분석</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="cost-summary">
+                            <h6>총 예상 비용</h6>
+                            <div class="cost-item">
+                                <span class="cost-label">월간 비용:</span>
+                                <span class="cost-value">$${costData.total_monthly_cost_usd.toLocaleString()}</span>
+                            </div>
+                            <div class="cost-item">
+                                <span class="cost-label">연간 비용:</span>
+                                <span class="cost-value">$${costData.total_annual_cost_usd.toLocaleString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="chart-container">
+                            <canvas id="awsCostBreakdownChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="aws-detail-table-container">
+                    <h6>상세 인스턴스 매핑</h6>
+                    <div id="awsDetailTable"></div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 비용 분석 차트 생성
+    createCostBreakdownChart(costData.cost_by_category);
+    
+    // 상세 테이블 생성
+    createAWSDetailTable(costData.instance_breakdown);
+    
+    console.log('=== AWS 비용 분석 표시 완료 ===');
+}
+
+// AWS 비용 분석 차트 생성
+function createCostBreakdownChart(costByCategory) {
+    const ctx = document.getElementById('awsCostBreakdownChart');
+    if (!ctx) {
+        console.error('AWS 비용 차트 캔버스를 찾을 수 없습니다.');
+        return;
+    }
+    
+    const labels = Object.keys(costByCategory);
+    const data = Object.values(costByCategory);
+    const colors = [
+        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+        '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+    ];
+    
+    new Chart(ctx.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: colors.slice(0, labels.length),
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        usePointStyle: true
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.parsed;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return `${label}: $${value.toLocaleString()} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// AWS 상세 테이블 생성
+function createAWSDetailTable(instanceBreakdown) {
+    const container = document.getElementById('awsDetailTable');
+    if (!container) {
+        console.error('AWS 상세 테이블 컨테이너를 찾을 수 없습니다.');
+        return;
+    }
+    
+    let tableHTML = `
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>서버 역할</th>
+                        <th>원본 사양</th>
+                        <th>AWS 인스턴스</th>
+                        <th>수량</th>
+                        <th>월간 비용</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    instanceBreakdown.forEach(instance => {
+        const originalSpecs = instance.original_specs;
+        const awsInstance = instance.aws_instance;
+        
+        let originalSpecsText = `CPU: ${originalSpecs.cpu_cores}코어, RAM: ${originalSpecs.ram_gb}GB`;
+        if (originalSpecs.gpu_count > 0) {
+            originalSpecsText += `, GPU: ${originalSpecs.gpu_count}개`;
+        }
+        
+        let awsInstanceText = '매핑 실패';
+        if (awsInstance) {
+            awsInstanceText = `${awsInstance.instance_type}<br>`;
+            awsInstanceText += `CPU: ${awsInstance.vcpu}코어, RAM: ${awsInstance.memory_gb}GB`;
+            if (awsInstance.gpu_count > 0) {
+                awsInstanceText += `<br>GPU: ${awsInstance.gpu_count}개 (${awsInstance.gpu_type})`;
+            }
+        }
+        
+        const monthlyCost = instance.total_monthly_cost > 0 ? 
+            `$${instance.total_monthly_cost.toLocaleString()}` : 
+            '매핑 실패';
+        
+        tableHTML += `
+            <tr>
+                <td><strong>${instance.server_role}</strong></td>
+                <td>${originalSpecsText}</td>
+                <td>${awsInstanceText}</td>
+                <td>${instance.quantity}대</td>
+                <td class="text-end">${monthlyCost}</td>
+            </tr>
+        `;
+    });
+    
+    tableHTML += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    container.innerHTML = tableHTML;
 }
 
 
