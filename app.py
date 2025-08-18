@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, jsonify, send_file, session
 from models.calculator import ECPHardwareCalculator, asdict
 from models.aws_mapper import generate_aws_cost_analysis
+from models.ncp_mapper import generate_ncp_cost_analysis
 from utils.pdf_generator import HardwarePDFGenerator
 import json
 import logging
@@ -93,6 +94,15 @@ def api_calculate():
             logging.error(f"AWS 비용 분석 실패: {e}")
             aws_cost_analysis = None
         
+        # NCP 비용 분석 생성
+        try:
+            ncp_cost_analysis = generate_ncp_cost_analysis(hardware_specs_for_aws)
+            logging.info(f"NCP 비용 분석 완료: 총 월간 비용 ₩{ncp_cost_analysis['total_monthly_cost_krw']:,.0f}")
+            
+        except Exception as e:
+            logging.error(f"NCP 비용 분석 실패: {e}")
+            ncp_cost_analysis = None
+        
         # PDF 생성용 상세 데이터 세션에 저장
         session['last_calculation'] = {
             'inputs': requirements,
@@ -106,7 +116,8 @@ def api_calculate():
             'server_config_table': server_config_table,
             'gpu_type': gpu_type.upper(),
             'timestamp': datetime.now().isoformat(),
-            'aws_cost_analysis': aws_cost_analysis
+            'aws_cost_analysis': aws_cost_analysis,
+            'ncp_cost_analysis': ncp_cost_analysis
         }
         
         response_data = {
@@ -121,6 +132,10 @@ def api_calculate():
         # AWS 비용 분석이 성공한 경우에만 추가
         if aws_cost_analysis:
             response_data['aws_cost_analysis'] = aws_cost_analysis
+        
+        # NCP 비용 분석이 성공한 경우에만 추가
+        if ncp_cost_analysis:
+            response_data['ncp_cost_analysis'] = ncp_cost_analysis
         
         return jsonify(response_data)
         

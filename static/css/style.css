@@ -594,3 +594,58 @@ body {
         margin-bottom: 20px;
     }
 }
+
+/* NCP 비용 분석 스타일 */
+.cost-summary-ncp {
+    background: linear-gradient(135deg, #00C73C 0%, #00A32A 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.ncp-detail-table-container {
+    margin-top: 20px;
+}
+
+.ncp-detail-table-container h6 {
+    color: #495057;
+    font-weight: 600;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #e9ecef;
+    padding-bottom: 8px;
+}
+
+/* NCP 테이블 스타일 */
+#ncpDetailTable .table {
+    margin-bottom: 0;
+}
+
+#ncpDetailTable .table th {
+    background-color: #28a745;
+    color: white;
+    font-weight: 600;
+    border: none;
+    padding: 12px 8px;
+}
+
+#ncpDetailTable .table td {
+    padding: 12px 8px;
+    vertical-align: middle;
+    border-top: 1px solid #dee2e6;
+}
+
+#ncpDetailTable .table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(0, 199, 60, 0.05);
+}
+
+#ncpDetailTable .table-hover tbody tr:hover {
+    background-color: rgba(0, 199, 60, 0.1);
+    cursor: pointer;
+}
+
+/* NCP 비용 강조 */
+#ncpDetailTable .text-end {
+    font-weight: 600;
+    color: #00A32A;
+}
