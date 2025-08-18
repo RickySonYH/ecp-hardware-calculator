@@ -476,7 +476,7 @@ class ECPHardwareCalculator:
                 'count': tts_servers_needed,
                 'cpu_cores': cpu_cores,
                 'ram_gb': ram_gb,
-                'storage_nvme_tb': 4.0,  # 4TB SSD 고정
+                'storage_nvme_tb': 0.5,  # 500GB 고정
                 'gpu_per_server': gpu_per_server,
                 'purpose': f'TTS 음성 합성 (콜봇 전용, {resources.tts_channels}채널)',
                 'gpu_allocation': {
@@ -749,7 +749,7 @@ class ECPHardwareCalculator:
             
             if vectordb_instances:
                 total_vectordb_cores = sum(instance['cpu_cores'] * instance['count'] for instance in vectordb_instances)
-                total_vectordb_storage = sum(instance.get('storage_ssd_tb', 4.0) * instance['count'] for instance in vectordb_instances)
+                total_vectordb_storage = sum(instance.get('storage_ssd_tb', 0.5) * instance['count'] for instance in vectordb_instances)
                 total_vectordb_count = sum(instance['count'] for instance in vectordb_instances)
                 
                 main_instance = max(vectordb_instances, key=lambda x: x['cpu_cores'])
@@ -759,7 +759,7 @@ class ECPHardwareCalculator:
                     'count': total_vectordb_count,
                     'cpu_cores': main_instance['cpu_cores'],
                     'ram_gb': main_instance['cpu_cores'] * 4,  # 코어당 4GB RAM
-                    'storage_ssd_tb': 4.0,  # 4TB 고정
+                    'storage_ssd_tb': 0.5,  # 500GB 고정
                     'purpose': f'{self._format_infra_dependency(resources.infra_breakdown, "vector_db")} (총 {total_vectordb_cores}코어)',
                     'cpu_allocation': {
                         'stt': '0.0',
