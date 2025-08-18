@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, jsonify, send_file, session
 from models.calculator import ECPHardwareCalculator, asdict
+from models.aws_mapper import generate_aws_cost_analysis
 from utils.pdf_generator import HardwarePDFGenerator
 import json
 import logging
@@ -50,6 +51,48 @@ def api_calculate():
         # 웹페이지 결과 로깅 (비교용)
         log_webpage_result(hardware_spec, requirements)
         
+        # AWS 비용 분석 생성
+        try:
+            # 하드웨어 사양을 AWS 매핑용 형식으로 변환
+            hardware_specs_for_aws = []
+            
+            # GPU 서버들 추가
+            for server in hardware_spec.gpu_servers:
+                hardware_specs_for_aws.append({
+                    'server_role': server['type'],
+                    'cpu_cores': server['cpu_cores'],
+                    'ram_gb': server['ram_gb'],
+                    'gpu_count': server.get('gpu_count', 1),
+                    'quantity': server['count']
+                })
+            
+            # CPU 서버들 추가
+            for server in hardware_spec.cpu_servers:
+                hardware_specs_for_aws.append({
+                    'server_role': server['type'],
+                    'cpu_cores': server['cpu_cores'],
+                    'ram_gb': server['ram_gb'],
+                    'gpu_count': 0,
+                    'quantity': server['count']
+                })
+            
+            # 인프라 서버들 추가
+            for server in hardware_spec.infrastructure_servers:
+                hardware_specs_for_aws.append({
+                    'server_role': server['type'],
+                    'cpu_cores': server['cpu_cores'],
+                    'ram_gb': server['ram_gb'],
+                    'gpu_count': 0,
+                    'quantity': server['count']
+                })
+            
+            aws_cost_analysis = generate_aws_cost_analysis(hardware_specs_for_aws)
+            logging.info(f"AWS 비용 분석 완료: 총 월간 비용 ${aws_cost_analysis['total_monthly_cost_usd']:.2f}")
+            
+        except Exception as e:
+            logging.error(f"AWS 비용 분석 실패: {e}")
+            aws_cost_analysis = None
+        
         # PDF 생성용 상세 데이터 세션에 저장
         session['last_calculation'] = {
             'inputs': requirements,
@@ -62,10 +105,11 @@ def api_calculate():
             },
             'server_config_table': server_config_table,
             'gpu_type': gpu_type.upper(),
-            'timestamp': datetime.now().isoformat()
+            'timestamp': datetime.now().isoformat(),
+            'aws_cost_analysis': aws_cost_analysis
         }
         
-        return jsonify({
+        response_data = {
             'success': True,
             'resources': asdict(resources),
             'hardware_specification': asdict(hardware_spec),
@@ -75,7 +119,13 @@ def api_calculate():
                 'gpu_type': gpu_comparisons['recommendation'],
                 'scaling_notes': _generate_scaling_notes(resources)
             }
-        })
+        }
+        
+        # AWS 비용 분석이 성공한 경우에만 추가
+        if aws_cost_analysis:
+            response_data['aws_cost_analysis'] = aws_cost_analysis
+        
+        return jsonify(response_data)
         
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 400
