@@ -794,6 +794,33 @@ class ECPHardwareCalculator:
                 }
             })
         
+        # NAS 서버 (유저 기반 동적 스토리지, 최소 1TB)
+        total_users = sum(requirements.values()) if requirements else 200  # 기본 200 유저
+        nas_storage = max(1.0, total_users * 0.005)  # 유저당 5GB, 최소 1TB
+        nas_cpu_total = max(8, int(nas_storage / 2))  # 스토리지 기반 CPU 할당, 최소 8코어
+        nas_instances = self._find_optimal_instance_combination(nas_cpu_total)
+        
+        if nas_instances:
+            total_nas_cores = sum(instance['cpu_cores'] * instance['count'] for instance in nas_instances)
+            total_nas_count = sum(instance['count'] for instance in nas_instances)
+            
+            main_instance = max(nas_instances, key=lambda x: x['cpu_cores'])
+            
+            servers.append({
+                'type': f'NAS 서버 ({main_instance["cpu_cores"]}코어)',
+                'count': total_nas_count,
+                'cpu_cores': main_instance['cpu_cores'],
+                'ram_gb': main_instance['cpu_cores'] * 4,  # 코어당 4GB RAM
+                'storage_ssd_tb': nas_storage,
+                'purpose': f'네트워크 스토리지 (총 유저 {total_users}명, {nas_storage:.1f}TB) (총 {total_nas_cores}코어)',
+                'cpu_allocation': {
+                    'stt': '0.0',
+                    'ta': '0.0',
+                    'qa': '0.0',
+                    'infrastructure': f'{nas_cpu_total}.0'
+                }
+            })
+        
         # 네트워크 요구사항
         total_channels = resources.stt_channels + resources.tts_channels + resources.ta_channels + resources.qa_channels
         if total_channels <= 100:
