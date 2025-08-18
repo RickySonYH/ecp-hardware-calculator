@@ -10,6 +10,19 @@ RUN apt-get update && apt-get install -y \
     fontconfig \
     curl \
     gnupg \
+    libnss3 \
+    libnspr4 \
+    libatk1.0-0 \
+    libatk-bridge2.0-0 \
+    libcups2 \
+    libdrm2 \
+    libxkbcommon0 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxrandr2 \
+    libgbm1 \
+    libxss1 \
+    libasound2 \
     && rm -rf /var/lib/apt/lists/* \
     && fc-cache -fv
 
@@ -25,7 +38,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Node.js 의존성 설치
-RUN npm install && npm run install-playwright
+RUN npm install && npx playwright install --with-deps chromium
 
 # 포트 노출
 EXPOSE 5000
