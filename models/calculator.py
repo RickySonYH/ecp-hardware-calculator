@@ -420,6 +420,30 @@ class ECPHardwareCalculator:
         
         return infrastructure
     
+    def _calculate_dynamic_gpu_ram(self, base_ram: int, workload_intensity: float, max_ram: int = 80) -> int:
+        """GPU 서버의 RAM을 워크로드 강도에 따라 동적으로 계산합니다.
+        
+        Args:
+            base_ram: GPU 기본 RAM (16GB, 32GB, 48GB 등)
+            workload_intensity: 워크로드 강도 (0.1 ~ 1.0)
+            max_ram: 최대 RAM 제한 (기본값: 80GB)
+            
+        Returns:
+            계산된 RAM (GB)
+        """
+        # 기본 RAM의 1.5배 ~ 최대 RAM 사이에서 워크로드 강도에 따라 조정
+        min_multiplier = 1.5  # 최소 1.5배
+        max_multiplier = max_ram / base_ram  # 최대 배수는 max_ram 기준
+        
+        # 워크로드 강도에 따른 배수 계산
+        multiplier = min_multiplier + (max_multiplier - min_multiplier) * workload_intensity
+        
+        # 계산된 RAM
+        calculated_ram = int(base_ram * multiplier)
+        
+        # 최대값 제한 적용
+        return min(calculated_ram, max_ram)
+
     def _generate_hardware_specification(self, resources: ResourceCalculation, requirements: Dict[str, int], total_channels: int = 0) -> HardwareSpecification:
         """하드웨어 사양 생성"""
         servers = []
@@ -434,7 +458,13 @@ class ECPHardwareCalculator:
             gpu_specs = self.gpu_capacity['gpu_capacity'][gpu_type.lower()]['specs']
             
             cpu_cores = gpu_specs['cpu_cores']
-            ram_gb = gpu_specs['ram_gb']
+            
+            # TTS 워크로드 강도 계산 (채널 수 기반)
+            tts_workload_intensity = min(1.0, resources.tts_channels / 100.0)  # 100채널 기준으로 정규화
+            
+            # 동적 RAM 계산 (GPU 기본 RAM 기준)
+            base_gpu_ram = gpu_specs['ram_gb']
+            ram_gb = self._calculate_dynamic_gpu_ram(base_gpu_ram, tts_workload_intensity)
             
             servers.append({
                 'type': f'TTS 서버 ({gpu_type})',
@@ -459,10 +489,17 @@ class ECPHardwareCalculator:
             gpu_type = self._select_gpu_type(resources.gpu['nlp'], total_channels)
             gpu_specs = self.gpu_capacity['gpu_capacity'][gpu_type.lower()]['specs']
             
-            # 서버 스펙 고정 (32코어, 128GB), 대수와 GPU로만 스케일링
+            # 서버 스펙 설정
             fixed_cpu = 32  # 고정 32코어
-            fixed_ram = 80  # 고정 80GB RAM (최대 제한)
             gpu_count = resources.gpu['nlp']
+            
+            # NLP 워크로드 강도 계산 (총 쿼리 수 기반)
+            total_nlp_queries = sum(resources.nlp_breakdown.values()) if resources.nlp_breakdown else 0
+            nlp_workload_intensity = min(1.0, total_nlp_queries / 500000.0)  # 50만 쿼리 기준으로 정규화
+            
+            # 동적 RAM 계산 (GPU 기본 RAM 기준)
+            base_gpu_ram = gpu_specs['ram_gb']
+            dynamic_ram = self._calculate_dynamic_gpu_ram(base_gpu_ram, nlp_workload_intensity)
             
             # 스토리지만 GPU 수에 따라 조정
             # scaled_storage = max(4.0, gpu_count * 1.0)  # GPU당 1TB씩 증가, 최소 4TB
@@ -474,7 +511,7 @@ class ECPHardwareCalculator:
                 'type': f'NLP 서버 ({gpu_type})',
                 'count': nlp_servers_needed,
                 'cpu_cores': fixed_cpu,
-                'ram_gb': fixed_ram,
+                'ram_gb': dynamic_ram,
                 'storage_nvme_tb': 0.5,  # 500GB 고정
                 'gpu_per_server': gpu_per_server,
                 'purpose': f'NLP 자연어 처리 ({nlp_dependency})',
@@ -498,10 +535,17 @@ class ECPHardwareCalculator:
             gpu_type = self._select_gpu_type(resources.gpu['aicm'], aicm_channels)
             gpu_specs = self.gpu_capacity['gpu_capacity'][gpu_type.lower()]['specs']
             
-            # 서버 스펙 고정 (32코어, 128GB), 대수와 GPU로만 스케일링
+            # 서버 스펙 설정
             fixed_cpu = 32  # 고정 32코어
-            fixed_ram = 80  # 고정 80GB RAM (최대 제한)
             gpu_count = resources.gpu['aicm']
+            
+            # AICM 워크로드 강도 계산 (총 쿼리 수 기반)
+            total_aicm_queries = sum(resources.aicm_breakdown.values()) if resources.aicm_breakdown else 0
+            aicm_workload_intensity = min(1.0, total_aicm_queries / 300000.0)  # 30만 쿼리 기준으로 정규화
+            
+            # 동적 RAM 계산 (GPU 기본 RAM 기준)
+            base_gpu_ram = gpu_specs['ram_gb']
+            dynamic_ram = self._calculate_dynamic_gpu_ram(base_gpu_ram, aicm_workload_intensity)
             
             # 스토리지만 GPU 수에 따라 조정
             # scaled_storage = max(4.0, gpu_count * 1.0)  # GPU당 1TB씩 증가, 최소 4TB
@@ -513,7 +557,7 @@ class ECPHardwareCalculator:
                 'type': f'AICM 서버 ({gpu_type})',
                 'count': aicm_servers_needed,
                 'cpu_cores': fixed_cpu,
-                'ram_gb': fixed_ram,
+                'ram_gb': dynamic_ram,
                 'storage_nvme_tb': 0.5,  # 500GB 고정
                 'gpu_per_server': gpu_per_server,
                 'purpose': f'AICM 벡터 검색 RAG ({aicm_dependency})',
