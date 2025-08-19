@@ -169,6 +169,9 @@ function displayResults(data) {
     }
     
 
+    // 수익성 분석 표시 (수주단가 기본값이 있으므로 항상 표시)
+    displayProfitabilityAnalysis(data);
+    
     // 통합 클라우드 비용 분석 표시
     if (data.aws_cost_analysis || data.ncp_cost_analysis) {
         displayCloudCostComparison(data.aws_cost_analysis, data.ncp_cost_analysis, data.msp_cost_analysis);
@@ -1615,6 +1618,7 @@ function formatPrice(number) {
 // 수익성 분석 표시 함수
 function displayProfitabilityAnalysis(data) {
     console.log("=== 수익성 분석 시작 ===");
+    console.log("전달받은 데이터:", data);
     
     // 수주단가 데이터 가져오기 (쉼표 제거 후 파싱)
     const pricing = {
