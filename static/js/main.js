@@ -32,8 +32,8 @@ async function handleFormSubmit(event) {
     requirements.ta = parseInt(formData.get('ta')) || 0;
     requirements.qa = parseInt(formData.get('qa')) || 0;
     
-    // GPU 타입 선택
-    const gpuType = document.querySelector('input[name="gpu_type"]:checked').value;
+    // GPU 타입 선택 (자동)
+    const gpuType = 'auto';
     
     // 결과 영역 표시
     showResults();
@@ -76,18 +76,19 @@ function displayInputSummary() {
         tts: document.getElementById('tts').value || '0',
         ta: document.getElementById('ta').value || '0',
         qa: document.getElementById('qa').value || '0',
-        gpu_type: document.querySelector('input[name="gpu_type"]:checked').value.toUpperCase()
+        gpu_type: 'auto'
     };
     
-    // 입력값 요약 표시
-    document.getElementById('inputCallbot').textContent = inputs.callbot;
-    document.getElementById('inputChatbot').textContent = inputs.chatbot;
-    document.getElementById('inputAdvisor').textContent = inputs.advisor;
-    document.getElementById('inputSTT').textContent = inputs.stt;
-    document.getElementById('inputTTS').textContent = inputs.tts;
-    document.getElementById('inputTA').textContent = inputs.ta;
-    document.getElementById('inputQA').textContent = inputs.qa;
-    document.getElementById('inputGPUType').textContent = inputs.gpu_type;
+    // 입력값 요약 표시 (요소가 존재하는 경우에만)
+    const inputElements = ['inputCallbot', 'inputChatbot', 'inputAdvisor', 'inputSTT', 'inputTTS', 'inputTA', 'inputQA', 'inputGPUType'];
+    const inputValues = [inputs.callbot, inputs.chatbot, inputs.advisor, inputs.stt, inputs.tts, inputs.ta, inputs.qa, inputs.gpu_type];
+    
+    inputElements.forEach((elementId, index) => {
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.textContent = inputValues[index];
+        }
+    });
     
     // 입력값 요약 섹션 표시
     const inputSummary = document.getElementById('inputSummary');
@@ -934,7 +935,7 @@ function updateInputSummaryForPDF() {
         tts: parseInt(document.getElementById('tts')?.value || '0'),
         ta: parseInt(document.getElementById('ta')?.value || '0'),
         qa: parseInt(document.getElementById('qa')?.value || '0'),
-        gpu_type: document.querySelector('input[name="gpu_type"]:checked')?.value || 't4'
+        gpu_type: 'auto'
     };
     
     console.log('📊 수집된 입력값:', inputs);
@@ -985,7 +986,7 @@ function collectCurrentResults() {
         tts: parseInt(document.getElementById('tts')?.value || '0'),
         ta: parseInt(document.getElementById('ta')?.value || '0'),
         qa: parseInt(document.getElementById('qa')?.value || '0'),
-        gpu_type: document.querySelector('input[name="gpu_type"]:checked')?.value || 't4'
+        gpu_type: 'auto'
     };
     console.log('입력 데이터:', inputs);
     

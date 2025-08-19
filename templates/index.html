@@ -36,72 +36,7 @@
         </div>
         {% endif %}
         
-        <!-- 입력값 요약 (PDF에 포함) -->
-        {% if print_mode and calculation_data %}
-        <div class="card-body border-bottom" id="inputSummary" style="display: block;">
-            <h6 class="text-muted mb-3">
-                <i class="fas fa-list me-2"></i>입력된 서비스 요구사항
-            </h6>
-            <div class="row">
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>콜봇:</strong> <span id="inputCallbot">{{ calculation_data.inputs.callbot or 0 }}</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>챗봇:</strong> <span id="inputChatbot">{{ calculation_data.inputs.chatbot or 0 }}</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>어드바이저:</strong> <span id="inputAdvisor">{{ calculation_data.inputs.advisor or 0 }}</span> 명
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>STT:</strong> <span id="inputSTT">{{ calculation_data.inputs.stt or 0 }}</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>TTS:</strong> <span id="inputTTS">{{ calculation_data.inputs.tts or 0 }}</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>TA:</strong> <span id="inputTA">{{ calculation_data.inputs.ta or 0 }}</span> 명
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>QA:</strong> <span id="inputQA">{{ calculation_data.inputs.qa or 0 }}</span> 명
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>GPU 타입:</strong> <span id="inputGPUType">{{ calculation_data.inputs.gpu_type or 'auto' }}</span>
-                </div>
-            </div>
-        </div>
-        {% else %}
-        <div class="card-body border-bottom" id="inputSummary" style="display: none;">
-            <h6 class="text-muted mb-3">
-                <i class="fas fa-list me-2"></i>입력된 서비스 요구사항
-            </h6>
-            <div class="row">
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>콜봇:</strong> <span id="inputCallbot">-</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>챗봇:</strong> <span id="inputChatbot">-</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>어드바이저:</strong> <span id="inputAdvisor">-</span> 명
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>STT:</strong> <span id="inputSTT">-</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>TTS:</strong> <span id="inputTTS">-</span> 채널
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>TA:</strong> <span id="inputTA">-</span> 명
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>QA:</strong> <span id="inputQA">-</span> 명
-                </div>
-                <div class="col-md-3 col-sm-6 mb-2">
-                    <strong>GPU 타입:</strong> <span id="inputGPUType">-</span>
-                </div>
-            </div>
-        </div>
-        {% endif %}
+
         
         {% if not print_mode %}
         <div class="row">
@@ -188,40 +123,7 @@
                                 </div>
                             </div>
 
-                            <!-- GPU 선택 -->
-                            <div class="row mt-4">
-                                <div class="col-12">
-                                    <h5 class="text-info mb-3">
-                                        <i class="fas fa-microchip me-2"></i>GPU 선택
-                                    </h5>
-                                    <div class="row">
-                                        <div class="col-md-4">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="radio" name="gpu_type" id="gpu_t4" value="t4" checked>
-                                                <label class="form-check-label" for="gpu_t4">
-                                                    <strong>T4</strong> - 기본 성능, 비용 효율적
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="radio" name="gpu_type" id="gpu_v100" value="v100">
-                                                <label class="form-check-label" for="gpu_v100">
-                                                    <strong>V100</strong> - 고성능, 중간 비용
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="radio" name="gpu_type" id="gpu_l40s" value="l40s">
-                                                <label class="form-check-label" for="gpu_l40s">
-                                                    <strong>L40S</strong> - 최고 성능, 고비용
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+
 
                             <!-- 계산 버튼 -->
                             <div class="row mt-4">
