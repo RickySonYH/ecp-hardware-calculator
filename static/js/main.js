@@ -1615,6 +1615,72 @@ function formatPrice(number) {
     return number.toLocaleString();
 }
 
+// 견적 조언 생성 함수
+function generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts, ncpMspCosts, quantities, pricing) {
+    const advice = [];
+    
+    // 모든 옵션의 수익성 계산
+    const options = [
+        { name: 'AWS 인프라만', cost: awsCostKRW, profit: totalRevenue - awsCostKRW },
+        { name: 'NCP 인프라만', cost: ncpCostKRW, profit: totalRevenue - ncpCostKRW },
+        { name: 'AWS Economy', cost: awsMspCosts.economy, profit: totalRevenue - awsMspCosts.economy },
+        { name: 'AWS Standard', cost: awsMspCosts.standard, profit: totalRevenue - awsMspCosts.standard },
+        { name: 'AWS Premium', cost: awsMspCosts.premium, profit: totalRevenue - awsMspCosts.premium },
+        { name: 'NCP 베이직', cost: ncpMspCosts.basic, profit: totalRevenue - ncpMspCosts.basic },
+        { name: 'NCP 스탠다드', cost: ncpMspCosts.standard, profit: totalRevenue - ncpMspCosts.standard },
+        { name: 'NCP 프리미엄', cost: ncpMspCosts.premium, profit: totalRevenue - ncpMspCosts.premium }
+    ];
+    
+    // 가장 수익성 좋은 옵션 찾기
+    const bestOption = options.reduce((best, current) => 
+        current.profit > best.profit ? current : best
+    );
+    
+    // 수익 발생 옵션들 찾기
+    const profitableOptions = options.filter(option => option.profit > 0);
+    
+    // 1. 최적 옵션 추천
+    if (bestOption.profit > 0) {
+        const profitRate = ((bestOption.profit / bestOption.cost) * 100).toFixed(1);
+        advice.push(`✅ <strong>${bestOption.name}</strong>이 가장 수익성이 좋습니다 (수익률: ${profitRate}%)`);
+    } else {
+        advice.push(`⚠️ 모든 옵션에서 손실 발생. 수주 단가 상향 조정이 필요합니다.`);
+    }
+    
+    // 2. 수익 가능 옵션 수
+    if (profitableOptions.length > 0) {
+        advice.push(`💡 총 ${profitableOptions.length}개 옵션에서 수익 발생 가능합니다.`);
+    }
+    
+    // 3. 서비스별 수익 기여도 분석
+    const serviceRevenues = [
+        { name: '콜봇', revenue: pricing.callbot * quantities.callbot },
+        { name: '챗봇', revenue: pricing.chatbot * quantities.chatbot },
+        { name: '어드바이저', revenue: pricing.advisor * quantities.advisor },
+        { name: 'TA', revenue: pricing.ta * quantities.ta },
+        { name: 'QA', revenue: pricing.qa * quantities.qa },
+        { name: 'STT', revenue: pricing.stt * quantities.stt },
+        { name: 'AICM', revenue: pricing.aicm * quantities.aicm }
+    ].filter(service => service.revenue > 0);
+    
+    if (serviceRevenues.length > 0) {
+        const topService = serviceRevenues.reduce((top, current) => 
+            current.revenue > top.revenue ? current : top
+        );
+        const contribution = ((topService.revenue / totalRevenue) * 100).toFixed(1);
+        advice.push(`📈 <strong>${topService.name}</strong>이 수익 기여도가 가장 높습니다 (${contribution}%)`);
+    }
+    
+    // 4. 최소 수익 확보를 위한 권장 단가
+    const minCost = Math.min(...options.map(opt => opt.cost).filter(cost => cost > 0));
+    const recommendedRevenue = minCost * 1.2; // 20% 수익률 확보
+    if (totalRevenue < recommendedRevenue) {
+        advice.push(`📊 20% 수익률 확보를 위한 권장 총 수주 금액: <strong>₩${recommendedRevenue.toLocaleString()}</strong>`);
+    }
+    
+    return advice;
+}
+
 // 수익성 분석 표시 함수
 function displayProfitabilityAnalysis(data) {
     console.log("=== 수익성 분석 시작 ===");
@@ -1690,6 +1756,31 @@ function displayProfitabilityAnalysis(data) {
                                 <div class="text-center p-3 border rounded bg-light">
                                     <h6 class="text-primary">월간 수주 금액</h6>
                                     <h4 class="text-success">₩${totalRevenue.toLocaleString()}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 인프라만 (MSP 없음) 수익성 -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-secondary mb-2">⚫ 인프라만 (MSP 서비스 없음)</h6>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">AWS 인프라만</h6>
+                                    <h6 class="${totalRevenue > awsCostKRW ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - awsCostKRW).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${awsCostKRW > 0 ? ((totalRevenue - awsCostKRW) / awsCostKRW * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">NCP 인프라만</h6>
+                                    <h6 class="${totalRevenue > ncpCostKRW ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - ncpCostKRW).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${ncpCostKRW > 0 ? ((totalRevenue - ncpCostKRW) / ncpCostKRW * 100).toFixed(1) : 0}%</small>
                                 </div>
                             </div>
                         </div>
@@ -1839,12 +1930,22 @@ function displayProfitabilityAnalysis(data) {
                                         
                                         <div class="row mt-3">
                                             <div class="col-12">
-                                                <div class="alert alert-warning mb-0">
+                                                <div class="alert alert-warning mb-3">
                                                     <small>
                                                         <i class="fas fa-info-circle me-1"></i>
-                                                        <strong>수익률 계산식:</strong> (순수익 ÷ 인프라 비용) × 100%<br>
+                                                        <strong>수익률 계산식:</strong> (순수익 ÷ 총비용) × 100%<br>
                                                         <strong>AICM 적용:</strong> 어드바이저 수량(${quantities.advisor}명)과 동일하게 계산됨
                                                     </small>
+                                                </div>
+                                                
+                                                <!-- 견적 조언 및 팁 -->
+                                                <div class="alert alert-success mb-0">
+                                                    <h6 class="alert-heading">
+                                                        <i class="fas fa-lightbulb me-2"></i>견적 조언 및 팁
+                                                    </h6>
+                                                    <ul class="mb-0 small">
+                                                        ${generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts, ncpMspCosts, quantities, pricing).map(tip => `<li>${tip}</li>`).join('')}
+                                                    </ul>
                                                 </div>
                                             </div>
                                         </div>
