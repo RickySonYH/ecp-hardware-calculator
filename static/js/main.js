@@ -1729,6 +1729,68 @@ function displayProfitabilityAnalysis(data) {
                                 </div>
                             </div>
                         </div>
+                        
+                        <!-- 수익성 분석 수식 설명 -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card border-light bg-light">
+                                    <div class="card-header bg-secondary text-white">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-calculator me-2"></i>수익성 분석 계산 수식
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6 class="text-primary">📊 월간 수주 금액 계산</h6>
+                                                <div class="small text-muted mb-3">
+                                                    <strong>수식:</strong> (서비스별 단가 × 수량)의 합계<br>
+                                                    <div class="mt-2">
+                                                        ${quantities.callbot > 0 ? `• 콜봇: ₩${pricing.callbot.toLocaleString()} × ${quantities.callbot}채널 = ₩${(pricing.callbot * quantities.callbot).toLocaleString()}<br>` : ''}
+                                                        ${quantities.chatbot > 0 ? `• 챗봇: ₩${pricing.chatbot.toLocaleString()} × ${quantities.chatbot}채널 = ₩${(pricing.chatbot * quantities.chatbot).toLocaleString()}<br>` : ''}
+                                                        ${quantities.advisor > 0 ? `• 어드바이저: ₩${pricing.advisor.toLocaleString()} × ${quantities.advisor}명 = ₩${(pricing.advisor * quantities.advisor).toLocaleString()}<br>` : ''}
+                                                        ${quantities.ta > 0 ? `• TA: ₩${pricing.ta.toLocaleString()} × ${quantities.ta}명 = ₩${(pricing.ta * quantities.ta).toLocaleString()}<br>` : ''}
+                                                        ${quantities.qa > 0 ? `• QA: ₩${pricing.qa.toLocaleString()} × ${quantities.qa}명 = ₩${(pricing.qa * quantities.qa).toLocaleString()}<br>` : ''}
+                                                        ${quantities.stt > 0 ? `• STT: ₩${pricing.stt.toLocaleString()} × ${quantities.stt}채널 = ₩${(pricing.stt * quantities.stt).toLocaleString()}<br>` : ''}
+                                                        ${quantities.aicm > 0 ? `• AICM: ₩${pricing.aicm.toLocaleString()} × ${quantities.aicm}명 = ₩${(pricing.aicm * quantities.aicm).toLocaleString()}<br>` : ''}
+                                                        <strong class="text-success">= 총 ₩${totalRevenue.toLocaleString()}</strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-info">💰 수익성 계산</h6>
+                                                <div class="small text-muted mb-2">
+                                                    <strong>AWS 수익 계산:</strong><br>
+                                                    • 수주금액: ₩${totalRevenue.toLocaleString()}<br>
+                                                    • AWS 인프라 비용: ₩${awsCostKRW.toLocaleString()}<br>
+                                                    • <strong>순수익: ₩${(totalRevenue - awsCostKRW).toLocaleString()}</strong><br>
+                                                    • 수익률: ${awsCostKRW > 0 ? ((totalRevenue - awsCostKRW) / awsCostKRW * 100).toFixed(1) : 0}%
+                                                </div>
+                                                <div class="small text-muted">
+                                                    <strong>NCP 수익 계산:</strong><br>
+                                                    • 수주금액: ₩${totalRevenue.toLocaleString()}<br>
+                                                    • NCP 인프라 비용: ₩${ncpCostKRW.toLocaleString()}<br>
+                                                    • <strong>순수익: ₩${(totalRevenue - ncpCostKRW).toLocaleString()}</strong><br>
+                                                    • 수익률: ${ncpCostKRW > 0 ? ((totalRevenue - ncpCostKRW) / ncpCostKRW * 100).toFixed(1) : 0}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mt-3">
+                                            <div class="col-12">
+                                                <div class="alert alert-warning mb-0">
+                                                    <small>
+                                                        <i class="fas fa-info-circle me-1"></i>
+                                                        <strong>수익률 계산식:</strong> (순수익 ÷ 인프라 비용) × 100%<br>
+                                                        <strong>AICM 적용:</strong> 어드바이저 수량(${quantities.advisor}명)과 동일하게 계산됨
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
