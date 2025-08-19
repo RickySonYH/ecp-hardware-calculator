@@ -377,6 +377,18 @@
                         document.getElementById('results').style.display = 'block';
                         displayResults(data.calculation_data);
                         
+                        // 차트 렌더링 완료까지 추가 대기
+                        setTimeout(() => {
+                            // 차트가 있다면 다시 렌더링 트리거
+                            if (window.Chart && window.Chart.instances) {
+                                Object.values(window.Chart.instances).forEach(chart => {
+                                    if (chart && chart.update) {
+                                        chart.update();
+                                    }
+                                });
+                            }
+                        }, 1000);
+                        
                         // PDF 제목 설정
                         const pdfTitle = document.getElementById('pdfProjectTitle');
                         if (pdfTitle) {

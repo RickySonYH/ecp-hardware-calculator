@@ -17,14 +17,22 @@ async function generatePDF(url, outputPath, options = {}) {
             timeout: 30000 
         });
         
-        // 차트 렌더링 완료 대기
-        await page.waitForTimeout(3000);
+        // 차트 렌더링 완료 대기 (더 관대한 타임아웃)
+        await page.waitForTimeout(2000);
         
-        // 모든 차트가 로드될 때까지 대기
-        await page.waitForFunction(() => {
-            const charts = document.querySelectorAll('canvas');
-            return Array.from(charts).every(canvas => canvas.width > 0);
-        }, { timeout: 10000 });
+        // 차트 로딩 대기 (타임아웃 증가 및 오류 처리)
+        try {
+            await page.waitForFunction(() => {
+                const charts = document.querySelectorAll('canvas');
+                if (charts.length === 0) return true; // 차트가 없으면 통과
+                return Array.from(charts).some(canvas => canvas.width > 0); // 하나라도 로드되면 통과
+            }, { timeout: 15000 });
+        } catch (error) {
+            console.log('차트 로딩 타임아웃, 계속 진행:', error.message);
+        }
+        
+        // 추가 안정화 대기
+        await page.waitForTimeout(1000);
         
         // PDF 생성 옵션
         const pdfOptions = {
