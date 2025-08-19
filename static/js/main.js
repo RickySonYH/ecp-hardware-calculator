@@ -1661,6 +1661,19 @@ function displayProfitabilityAnalysis(data) {
     const awsCostKRW = data.aws_cost_analysis ? data.aws_cost_analysis.total_monthly_cost_usd * 1350 : 0;
     const ncpCostKRW = data.ncp_cost_analysis ? data.ncp_cost_analysis.total_monthly_cost_krw : 0;
     
+    // MSP 비용 정보
+    const mspData = data.msp_cost_analysis || {};
+    const awsMspCosts = {
+        economy: mspData.aws_levels?.economy?.total_cost || 0,
+        standard: mspData.aws_levels?.standard?.total_cost || 0,
+        premium: mspData.aws_levels?.premium?.total_cost || 0
+    };
+    const ncpMspCosts = {
+        basic: mspData.ncp_levels?.basic?.total_cost || 0,
+        standard: mspData.ncp_levels?.standard?.total_cost || 0,
+        premium: mspData.ncp_levels?.premium?.total_cost || 0
+    };
+    
     // 수익성 분석 결과 표시
     const profitabilityHtml = `
         <div class="row mt-4">
@@ -1673,28 +1686,78 @@ function displayProfitabilityAnalysis(data) {
                     </div>
                     <div class="card-body">
                         <div class="row">
-                            <div class="col-md-4">
+                            <div class="col-md-12 mb-3">
                                 <div class="text-center p-3 border rounded bg-light">
                                     <h6 class="text-primary">월간 수주 금액</h6>
                                     <h4 class="text-success">₩${totalRevenue.toLocaleString()}</h4>
                                 </div>
                             </div>
+                        </div>
+                        
+                        <!-- AWS MSP 옵션별 수익성 -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-info mb-2">🔵 AWS MSP 옵션별 수익성</h6>
+                            </div>
                             <div class="col-md-4">
-                                <div class="text-center p-3 border rounded">
-                                    <h6 class="text-info">AWS 대비 수익</h6>
-                                    <h5 class="${totalRevenue > awsCostKRW ? 'text-success' : 'text-danger'}">
-                                        ₩${(totalRevenue - awsCostKRW).toLocaleString()}
-                                    </h5>
-                                    <small class="text-muted">수익률: ${awsCostKRW > 0 ? ((totalRevenue - awsCostKRW) / awsCostKRW * 100).toFixed(1) : 0}%</small>
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">Economy</h6>
+                                    <h6 class="${totalRevenue > awsMspCosts.economy ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - awsMspCosts.economy).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${awsMspCosts.economy > 0 ? ((totalRevenue - awsMspCosts.economy) / awsMspCosts.economy * 100).toFixed(1) : 0}%</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <div class="text-center p-3 border rounded">
-                                    <h6 class="text-warning">NCP 대비 수익</h6>
-                                    <h5 class="${totalRevenue > ncpCostKRW ? 'text-success' : 'text-danger'}">
-                                        ₩${(totalRevenue - ncpCostKRW).toLocaleString()}
-                                    </h5>
-                                    <small class="text-muted">수익률: ${ncpCostKRW > 0 ? ((totalRevenue - ncpCostKRW) / ncpCostKRW * 100).toFixed(1) : 0}%</small>
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">Standard</h6>
+                                    <h6 class="${totalRevenue > awsMspCosts.standard ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - awsMspCosts.standard).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${awsMspCosts.standard > 0 ? ((totalRevenue - awsMspCosts.standard) / awsMspCosts.standard * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">Premium</h6>
+                                    <h6 class="${totalRevenue > awsMspCosts.premium ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - awsMspCosts.premium).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${awsMspCosts.premium > 0 ? ((totalRevenue - awsMspCosts.premium) / awsMspCosts.premium * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- NCP MSP 옵션별 수익성 -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h6 class="text-warning mb-2">🟡 NCP MSP 옵션별 수익성</h6>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">베이직</h6>
+                                    <h6 class="${totalRevenue > ncpMspCosts.basic ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - ncpMspCosts.basic).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${ncpMspCosts.basic > 0 ? ((totalRevenue - ncpMspCosts.basic) / ncpMspCosts.basic * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">스탠다드</h6>
+                                    <h6 class="${totalRevenue > ncpMspCosts.standard ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - ncpMspCosts.standard).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${ncpMspCosts.standard > 0 ? ((totalRevenue - ncpMspCosts.standard) / ncpMspCosts.standard * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">프리미엄</h6>
+                                    <h6 class="${totalRevenue > ncpMspCosts.premium ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - ncpMspCosts.premium).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${ncpMspCosts.premium > 0 ? ((totalRevenue - ncpMspCosts.premium) / ncpMspCosts.premium * 100).toFixed(1) : 0}%</small>
                                 </div>
                             </div>
                         </div>
@@ -1758,20 +1821,18 @@ function displayProfitabilityAnalysis(data) {
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
-                                                <h6 class="text-info">💰 수익성 계산</h6>
-                                                <div class="small text-muted mb-2">
-                                                    <strong>AWS 수익 계산:</strong><br>
-                                                    • 수주금액: ₩${totalRevenue.toLocaleString()}<br>
-                                                    • AWS 인프라 비용: ₩${awsCostKRW.toLocaleString()}<br>
-                                                    • <strong>순수익: ₩${(totalRevenue - awsCostKRW).toLocaleString()}</strong><br>
-                                                    • 수익률: ${awsCostKRW > 0 ? ((totalRevenue - awsCostKRW) / awsCostKRW * 100).toFixed(1) : 0}%
+                                                <h6 class="text-info">💰 MSP 비용 포함 수익성 계산</h6>
+                                                <div class="small text-muted mb-3">
+                                                    <strong>AWS MSP 옵션별:</strong><br>
+                                                    • Economy: ₩${totalRevenue.toLocaleString()} - ₩${awsMspCosts.economy.toLocaleString()} = ₩${(totalRevenue - awsMspCosts.economy).toLocaleString()}<br>
+                                                    • Standard: ₩${totalRevenue.toLocaleString()} - ₩${awsMspCosts.standard.toLocaleString()} = ₩${(totalRevenue - awsMspCosts.standard).toLocaleString()}<br>
+                                                    • Premium: ₩${totalRevenue.toLocaleString()} - ₩${awsMspCosts.premium.toLocaleString()} = ₩${(totalRevenue - awsMspCosts.premium).toLocaleString()}
                                                 </div>
                                                 <div class="small text-muted">
-                                                    <strong>NCP 수익 계산:</strong><br>
-                                                    • 수주금액: ₩${totalRevenue.toLocaleString()}<br>
-                                                    • NCP 인프라 비용: ₩${ncpCostKRW.toLocaleString()}<br>
-                                                    • <strong>순수익: ₩${(totalRevenue - ncpCostKRW).toLocaleString()}</strong><br>
-                                                    • 수익률: ${ncpCostKRW > 0 ? ((totalRevenue - ncpCostKRW) / ncpCostKRW * 100).toFixed(1) : 0}%
+                                                    <strong>NCP MSP 옵션별:</strong><br>
+                                                    • 베이직: ₩${totalRevenue.toLocaleString()} - ₩${ncpMspCosts.basic.toLocaleString()} = ₩${(totalRevenue - ncpMspCosts.basic).toLocaleString()}<br>
+                                                    • 스탠다드: ₩${totalRevenue.toLocaleString()} - ₩${ncpMspCosts.standard.toLocaleString()} = ₩${(totalRevenue - ncpMspCosts.standard).toLocaleString()}<br>
+                                                    • 프리미엄: ₩${totalRevenue.toLocaleString()} - ₩${ncpMspCosts.premium.toLocaleString()} = ₩${(totalRevenue - ncpMspCosts.premium).toLocaleString()}
                                                 </div>
                                             </div>
                                         </div>
