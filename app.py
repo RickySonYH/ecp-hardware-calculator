@@ -66,6 +66,10 @@ def api_calculate():
         requirements = data.get('requirements', {})
         gpu_type = data.get('gpu_type', 't4').lower()
         
+        # 'auto'인 경우 기본값 't4'로 변경
+        if gpu_type == 'auto':
+            gpu_type = 't4'
+        
         # 계산 수행
         resources, hardware_spec = calculator.calculate_hardware_requirements(requirements, gpu_type)
         gpu_comparisons = calculator.compare_gpu_options(requirements)
