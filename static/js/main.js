@@ -1551,6 +1551,9 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
                                 <span class="cost-label">월간 비용:</span>
                                 <span class="cost-value">₩${ncpCostKRW.toLocaleString()}</span>
                             </div>
+                            <div class="exchange-rate">
+                                <small>원화 기준</small>
+                            </div>
                         </div>
                     </div>
                     ` : ""}
