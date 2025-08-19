@@ -125,6 +125,90 @@
 
 
 
+                            <!-- 수주단가 입력 -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="card border-warning">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-won-sign me-2"></i>수주단가 입력 (수익성 분석용)
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-3 col-sm-6 mb-3">
+                                                    <label for="priceCallbot" class="form-label">콜봇 (월 단가)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text">₩</span>
+                                                        <input type="number" class="form-control" id="priceCallbot" name="priceCallbot" min="0" value="0" placeholder="0">
+                                                        <span class="input-group-text">/채널</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3 col-sm-6 mb-3">
+                                                    <label for="priceChatbot" class="form-label">챗봇 (월 단가)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text">₩</span>
+                                                        <input type="number" class="form-control" id="priceChatbot" name="priceChatbot" min="0" value="0" placeholder="0">
+                                                        <span class="input-group-text">/채널</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3 col-sm-6 mb-3">
+                                                    <label for="priceAdvisor" class="form-label">어드바이저 (월 단가)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text">₩</span>
+                                                        <input type="number" class="form-control" id="priceAdvisor" name="priceAdvisor" min="0" value="0" placeholder="0">
+                                                        <span class="input-group-text">/명</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3 col-sm-6 mb-3">
+                                                    <label for="priceTA" class="form-label">TA (월 단가)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text">₩</span>
+                                                        <input type="number" class="form-control" id="priceTA" name="priceTA" min="0" value="0" placeholder="0">
+                                                        <span class="input-group-text">/명</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3 col-sm-6 mb-3">
+                                                    <label for="priceQA" class="form-label">QA (월 단가)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text">₩</span>
+                                                        <input type="number" class="form-control" id="priceQA" name="priceQA" min="0" value="0" placeholder="0">
+                                                        <span class="input-group-text">/명</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3 col-sm-6 mb-3">
+                                                    <label for="priceSTT" class="form-label">STT (월 단가)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text">₩</span>
+                                                        <input type="number" class="form-control" id="priceSTT" name="priceSTT" min="0" value="0" placeholder="0">
+                                                        <span class="input-group-text">/채널</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3 col-sm-6 mb-3">
+                                                    <label for="priceAICM" class="form-label">AICM (월 단가)</label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text">₩</span>
+                                                        <input type="number" class="form-control" id="priceAICM" name="priceAICM" min="0" value="0" placeholder="0">
+                                                        <span class="input-group-text">/명</span>
+                                                    </div>
+                                                    <small class="text-muted">어드바이저 수량과 동일하게 적용</small>
+                                                </div>
+                                            </div>
+                                            <div class="row mt-3">
+                                                <div class="col-12">
+                                                    <div class="alert alert-info mb-0">
+                                                        <small>
+                                                            <i class="fas fa-info-circle me-1"></i>
+                                                            수주단가를 입력하면 AWS/NCP 인프라 비용 대비 수익성을 분석할 수 있습니다.
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- 계산 버튼 -->
                             <div class="row mt-4">
                                 <div class="col-12 text-center">
@@ -153,6 +237,9 @@
                 </div>
                 <p class="mt-2">하드웨어 요구사항을 계산하고 있습니다...</p>
             </div>
+
+            <!-- 수익성 분석 영역 (계산 버튼 바로 아래) -->
+            <div id="profitabilitySection" style="display: none;"></div>
 
             <!-- 결과 내용 -->
             <div id="resultsContent" style="display: none;">
@@ -302,6 +389,9 @@
             
             // 결과 표시
             displayResults(calculationData);
+            
+            // 수익성 분석 표시
+            displayProfitabilityAnalysis(calculationData);
             
             // 차트 렌더링 완료까지 추가 대기
             setTimeout(() => {

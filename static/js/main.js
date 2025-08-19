@@ -76,7 +76,17 @@ function displayInputSummary() {
         tts: document.getElementById('tts').value || '0',
         ta: document.getElementById('ta').value || '0',
         qa: document.getElementById('qa').value || '0',
-        gpu_type: 'auto'
+        gpu_type: 'auto',
+        // 수주단가 정보
+        pricing: {
+            callbot: parseInt(document.getElementById('priceCallbot').value) || 0,
+            chatbot: parseInt(document.getElementById('priceChatbot').value) || 0,
+            advisor: parseInt(document.getElementById('priceAdvisor').value) || 0,
+            ta: parseInt(document.getElementById('priceTA').value) || 0,
+            qa: parseInt(document.getElementById('priceQA').value) || 0,
+            stt: parseInt(document.getElementById('priceSTT').value) || 0,
+            aicm: parseInt(document.getElementById('priceAICM').value) || 0
+        }
     };
     
     // 입력값 요약 표시 (요소가 존재하는 경우에만)
@@ -1589,5 +1599,136 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
     }
     
     console.log("=== 통합 클라우드 비용 비교 표시 완료 ===");
+}
+
+// 수익성 분석 표시 함수
+function displayProfitabilityAnalysis(data) {
+    console.log("=== 수익성 분석 시작 ===");
+    
+    // 수주단가 데이터 가져오기
+    const pricing = {
+        callbot: parseInt(document.getElementById('priceCallbot')?.value) || 0,
+        chatbot: parseInt(document.getElementById('priceChatbot')?.value) || 0,
+        advisor: parseInt(document.getElementById('priceAdvisor')?.value) || 0,
+        ta: parseInt(document.getElementById('priceTA')?.value) || 0,
+        qa: parseInt(document.getElementById('priceQA')?.value) || 0,
+        stt: parseInt(document.getElementById('priceSTT')?.value) || 0,
+        aicm: parseInt(document.getElementById('priceAICM')?.value) || 0
+    };
+    
+    // 수량 데이터 가져오기
+    const quantities = {
+        callbot: parseInt(document.getElementById('callbot')?.value) || 0,
+        chatbot: parseInt(document.getElementById('chatbot')?.value) || 0,
+        advisor: parseInt(document.getElementById('advisor')?.value) || 0,
+        ta: parseInt(document.getElementById('ta')?.value) || 0,
+        qa: parseInt(document.getElementById('qa')?.value) || 0,
+        stt: parseInt(document.getElementById('stt')?.value) || 0,
+        aicm: parseInt(document.getElementById('advisor')?.value) || 0 // AICM은 어드바이저 수량과 동일
+    };
+    
+    // 수주단가가 입력된 경우에만 분석 표시
+    const totalPricing = Object.values(pricing).reduce((sum, price) => sum + price, 0);
+    if (totalPricing === 0) {
+        console.log("수주단가가 입력되지 않아 수익성 분석을 건너뜁니다.");
+        return;
+    }
+    
+    // 총 수주 금액 계산 (월간)
+    const totalRevenue = 
+        pricing.callbot * quantities.callbot +
+        pricing.chatbot * quantities.chatbot +
+        pricing.advisor * quantities.advisor +
+        pricing.ta * quantities.ta +
+        pricing.qa * quantities.qa +
+        pricing.stt * quantities.stt +
+        pricing.aicm * quantities.aicm;
+    
+    // AWS/NCP 비용 정보
+    const awsCostKRW = data.aws_cost_analysis ? data.aws_cost_analysis.total_monthly_cost_usd * 1350 : 0;
+    const ncpCostKRW = data.ncp_cost_analysis ? data.ncp_cost_analysis.total_monthly_cost_krw : 0;
+    
+    // 수익성 분석 결과 표시
+    const profitabilityHtml = `
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-line me-2"></i>수익성 분석
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="text-center p-3 border rounded bg-light">
+                                    <h6 class="text-primary">월간 수주 금액</h6>
+                                    <h4 class="text-success">₩${totalRevenue.toLocaleString()}</h4>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-3 border rounded">
+                                    <h6 class="text-info">AWS 대비 수익</h6>
+                                    <h5 class="${totalRevenue > awsCostKRW ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - awsCostKRW).toLocaleString()}
+                                    </h5>
+                                    <small class="text-muted">수익률: ${awsCostKRW > 0 ? ((totalRevenue - awsCostKRW) / awsCostKRW * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-3 border rounded">
+                                    <h6 class="text-warning">NCP 대비 수익</h6>
+                                    <h5 class="${totalRevenue > ncpCostKRW ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - ncpCostKRW).toLocaleString()}
+                                    </h5>
+                                    <small class="text-muted">수익률: ${ncpCostKRW > 0 ? ((totalRevenue - ncpCostKRW) / ncpCostKRW * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6>수주단가 상세 내역</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>서비스</th>
+                                                <th>수량</th>
+                                                <th>단가</th>
+                                                <th>합계</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${pricing.callbot > 0 ? `<tr><td>콜봇</td><td>${quantities.callbot}채널</td><td>₩${pricing.callbot.toLocaleString()}</td><td>₩${(pricing.callbot * quantities.callbot).toLocaleString()}</td></tr>` : ''}
+                                            ${pricing.chatbot > 0 ? `<tr><td>챗봇</td><td>${quantities.chatbot}채널</td><td>₩${pricing.chatbot.toLocaleString()}</td><td>₩${(pricing.chatbot * quantities.chatbot).toLocaleString()}</td></tr>` : ''}
+                                            ${pricing.advisor > 0 ? `<tr><td>어드바이저</td><td>${quantities.advisor}명</td><td>₩${pricing.advisor.toLocaleString()}</td><td>₩${(pricing.advisor * quantities.advisor).toLocaleString()}</td></tr>` : ''}
+                                            ${pricing.ta > 0 ? `<tr><td>TA</td><td>${quantities.ta}명</td><td>₩${pricing.ta.toLocaleString()}</td><td>₩${(pricing.ta * quantities.ta).toLocaleString()}</td></tr>` : ''}
+                                            ${pricing.qa > 0 ? `<tr><td>QA</td><td>${quantities.qa}명</td><td>₩${pricing.qa.toLocaleString()}</td><td>₩${(pricing.qa * quantities.qa).toLocaleString()}</td></tr>` : ''}
+                                            ${pricing.stt > 0 ? `<tr><td>STT</td><td>${quantities.stt}채널</td><td>₩${pricing.stt.toLocaleString()}</td><td>₩${(pricing.stt * quantities.stt).toLocaleString()}</td></tr>` : ''}
+                                            ${pricing.aicm > 0 ? `<tr><td>AICM</td><td>${quantities.aicm}명</td><td>₩${pricing.aicm.toLocaleString()}</td><td>₩${(pricing.aicm * quantities.aicm).toLocaleString()}</td></tr>` : ''}
+                                            <tr class="table-warning fw-bold">
+                                                <td colspan="3">총 수주 금액</td>
+                                                <td>₩${totalRevenue.toLocaleString()}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 수익성 분석 섹션을 전용 영역에 표시
+    const profitabilitySection = document.querySelector('#profitabilitySection');
+    if (profitabilitySection) {
+        profitabilitySection.innerHTML = profitabilityHtml;
+        profitabilitySection.style.display = 'block';
+    }
+    
+    console.log("=== 수익성 분석 표시 완료 ===");
 }
 
