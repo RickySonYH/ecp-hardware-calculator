@@ -858,5 +858,287 @@ def get_last_calculation():
         logging.error(f"마지막 계산 결과 조회 오류: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/create-sample-projects', methods=['POST'])
+def create_sample_projects():
+    """11개 규모별 샘플 프로젝트 생성"""
+    try:
+        # 11개 규모별 샘플 프로젝트 데이터
+        sample_projects = [
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 1,
+                'projectTitle': '50채널 미만 - 소규모 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 50,
+                    'chatbot': 25,
+                    'advisor': 25,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 25,
+                    'qa': 25
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 2,
+                'projectTitle': '100채널 미만 - 중소규모 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 50,
+                    'chatbot': 50,
+                    'advisor': 50,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 50,
+                    'qa': 50
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 3,
+                'projectTitle': '200채널 미만 - 중규모 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 50,
+                    'chatbot': 100,
+                    'advisor': 100,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 100,
+                    'qa': 100
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 4,
+                'projectTitle': '300채널 미만 - 중대규모 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 50,
+                    'chatbot': 150,
+                    'advisor': 150,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 150,
+                    'qa': 150
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 5,
+                'projectTitle': '400채널 미만 - 대규모 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 80,
+                    'chatbot': 200,
+                    'advisor': 200,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 200,
+                    'qa': 200
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 6,
+                'projectTitle': '500채널 미만 - 대형 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 100,
+                    'chatbot': 250,
+                    'advisor': 250,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 250,
+                    'qa': 250
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 7,
+                'projectTitle': '600채널 미만 - 초대형 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 120,
+                    'chatbot': 300,
+                    'advisor': 300,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 300,
+                    'qa': 300
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 8,
+                'projectTitle': '700채널 미만 - 엔터프라이즈 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 140,
+                    'chatbot': 350,
+                    'advisor': 350,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 350,
+                    'qa': 350
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 9,
+                'projectTitle': '800채널 미만 - 메가 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 160,
+                    'chatbot': 400,
+                    'advisor': 400,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 400,
+                    'qa': 400
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 10,
+                'projectTitle': '900채널 미만 - 기가 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 180,
+                    'chatbot': 450,
+                    'advisor': 450,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 450,
+                    'qa': 450
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            },
+            {
+                'id': int(datetime.now().timestamp() * 1000) + 11,
+                'projectTitle': '1000채널 미만 - 테라 ECP-AI 시스템',
+                'createdAt': datetime.now().isoformat(),
+                'quantities': {
+                    'callbot': 200,
+                    'chatbot': 500,
+                    'advisor': 500,
+                    'stt': 0,
+                    'tts': 0,
+                    'ta': 500,
+                    'qa': 500
+                },
+                'pricing': {
+                    'callbot': 150000,
+                    'chatbot': 50000,
+                    'advisor': 60000,
+                    'ta': 30000,
+                    'qa': 30000,
+                    'stt': 30000,
+                    'aicm': 50000,
+                    'labor': 50000000
+                }
+            }
+        ]
+        
+        return jsonify({
+            'success': True,
+            'projects': sample_projects,
+            'message': '11개 규모별 샘플 프로젝트가 생성되었습니다.'
+        })
+        
+    except Exception as e:
+        logging.error(f"샘플 프로젝트 생성 오류: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

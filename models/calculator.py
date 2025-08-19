@@ -151,7 +151,7 @@ class ECPHardwareCalculator:
         
         # 메인 서비스 처리 (가이드 기준 정확한 수치 적용)
         if requirements.get('callbot', 0) > 0:
-            callbot_stt = requirements['callbot'] * 2  # 콜봇 1개당 STT 2채널
+            callbot_stt = requirements['callbot'] * 1  # 콜봇 1채널당 STT 1채널 (환경설정 기준)
             callbot_nlp = requirements['callbot'] * 3200  # 160콜 × 20쿼리 = 3,200쿼리/일
             callbot_aicm = requirements['callbot'] * 480   # 160콜 × 3쿼리 = 480쿼리/일
             
@@ -164,9 +164,9 @@ class ECPHardwareCalculator:
             service_loads['aicm_breakdown']['callbot'] = callbot_aicm
         
         if requirements.get('chatbot', 0) > 0:
-            # 챗봇은 텍스트 기반 서비스로 STT 불필요
-            chatbot_nlp = requirements['chatbot'] * 28.8  # 2.4세션 × 12쿼리 = 28.8쿼리/일
-            chatbot_aicm = requirements['chatbot'] * 2.88  # 2.4세션 × 1.2쿼리 = 2.88쿼리/일
+            # 챗봇은 텍스트 기반 서비스로 STT 불필요 (24시간 운영 고려)
+            chatbot_nlp = requirements['chatbot'] * 96  # 8세션 × 12쿼리 = 96쿼리/일
+            chatbot_aicm = requirements['chatbot'] * 9.6  # 8세션 × 1.2쿼리 = 9.6쿼리/일
             
             # 챗봇은 STT와 TTS 사용하지 않음 (텍스트 기반)
             service_loads['nlp_daily_queries'] += chatbot_nlp
@@ -197,7 +197,13 @@ class ECPHardwareCalculator:
             service_loads['tts_channels'] += requirements['tts']  # 독립 TTS 채널
         
         if requirements.get('ta', 0) > 0:
-            ta_nlp = requirements['ta'] * 50  # TA 처리를 위한 NLP 쿼리
+            # TA는 모든 서비스의 대화 기록을 분석해야 함 (배치 처리)
+            total_conversations = (
+                requirements.get('callbot', 0) * 160 +  # 콜봇 대화
+                requirements.get('advisor', 0) * 160 +  # 어드바이저 상담
+                requirements.get('chatbot', 0) * 8      # 챗봇 세션
+            )
+            ta_nlp = requirements['ta'] * (total_conversations * 2)  # 대화당 평균 2 NLP 처리
             service_loads['ta_daily_processing'] += requirements['ta']  # TA 채널 수
             service_loads['nlp_daily_queries'] += ta_nlp
             service_loads['nlp_breakdown']['ta'] = ta_nlp
@@ -648,7 +654,7 @@ class ECPHardwareCalculator:
                     'cpu_cores': main_instance['cpu_cores'],
                     'ram_gb': main_instance['ram_gb'],
                     'storage_ssd_tb': 0.5,  # 500GB 고정
-                    'purpose': f'TA {int(resources.ta_channels)}채널 CPU 후처리 (NLP GPU 연동, 총 {total_ta_cores}코어)',
+                    'purpose': f'TA {int(resources.ta_channels)}채널 분석 처리 (배치 처리, NLP 연동)',
                     'cpu_allocation': {
                         'stt': '0.0',
                         'ta': f"{resources.cpu['ta']:.1f}",
@@ -670,7 +676,7 @@ class ECPHardwareCalculator:
                     'cpu_cores': instance['cpu_cores'],
                     'ram_gb': instance['ram_gb'],
                     'storage_ssd_tb': 0.5,  # 500GB 고정
-                    'purpose': f'QA {qa_channels}채널 품질 평가 (일일 {qa_channels * 200:,}건 처리, 20% 동시)',
+                    'purpose': f'QA {qa_channels}채널 품질 평가 (외부 LLM 기반, 배치 처리)',
                     'cpu_allocation': {
                         'stt': '0.0',
                         'ta': '0.0',
@@ -1030,7 +1036,9 @@ class ECPHardwareCalculator:
             deps.append(f'콜봇 {stt_breakdown["callbot"]}채널')
         # 챗봇은 텍스트 기반이므로 STT 사용하지 않음
         if stt_breakdown.get('advisor', 0) > 0:
-            deps.append(f'어드바이저 {stt_breakdown["advisor"]}채널')
+            # 어드바이저는 1명당 2채널이므로 명확히 표시
+            advisor_count = stt_breakdown["advisor"] // 2  # 실제 어드바이저 수
+            deps.append(f'어드바이저 {stt_breakdown["advisor"]}채널({advisor_count}명×2)')
         if stt_breakdown.get('standalone', 0) > 0:
             deps.append(f'독립 STT {stt_breakdown["standalone"]}채널')
         

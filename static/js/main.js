@@ -172,6 +172,9 @@ function displayResults(data) {
     // 수익성 분석 표시 (수주단가 기본값이 있으므로 항상 표시)
     displayProfitabilityAnalysis(data);
     
+    // 여분 사양 분석 표시
+    displaySurplusAnalysis(data);
+    
     // 통합 클라우드 비용 분석 표시
     if (data.aws_cost_analysis || data.ncp_cost_analysis) {
         displayCloudCostComparison(data.aws_cost_analysis, data.ncp_cost_analysis, data.msp_cost_analysis);
@@ -1619,13 +1622,13 @@ function formatPrice(number) {
 }
 
 // 견적 조언 생성 함수
-function generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts, ncpMspCosts, quantities, pricing) {
+function generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts, ncpMspCosts, quantities, pricing, laborCost) {
     const advice = [];
     
-    // 모든 옵션의 수익성 계산
+    // 모든 옵션의 수익성 계산 (인건비 이미 포함됨)
     const options = [
-        { name: 'AWS 인프라만', cost: awsCostKRW, profit: totalRevenue - awsCostKRW },
-        { name: 'NCP 인프라만', cost: ncpCostKRW, profit: totalRevenue - ncpCostKRW },
+        { name: 'AWS 인프라만', cost: awsCostKRW + laborCost, profit: totalRevenue - (awsCostKRW + laborCost) },
+        { name: 'NCP 인프라만', cost: ncpCostKRW + laborCost, profit: totalRevenue - (ncpCostKRW + laborCost) },
         { name: 'AWS Economy', cost: awsMspCosts.economy, profit: totalRevenue - awsMspCosts.economy },
         { name: 'AWS Standard', cost: awsMspCosts.standard, profit: totalRevenue - awsMspCosts.standard },
         { name: 'AWS Premium', cost: awsMspCosts.premium, profit: totalRevenue - awsMspCosts.premium },
@@ -1730,17 +1733,20 @@ function displayProfitabilityAnalysis(data) {
     const awsCostKRW = data.aws_cost_analysis ? data.aws_cost_analysis.total_monthly_cost_usd * 1350 : 0;
     const ncpCostKRW = data.ncp_cost_analysis ? data.ncp_cost_analysis.total_monthly_cost_krw : 0;
     
-    // MSP 비용 정보
+    // 인건비 추가
+    const laborCost = parsePrice(document.getElementById('laborCost')?.value);
+    
+    // MSP 비용 정보 (인건비 포함)
     const mspData = data.msp_cost_analysis || {};
     const awsMspCosts = {
-        economy: mspData.aws_levels?.economy?.total_cost || 0,
-        standard: mspData.aws_levels?.standard?.total_cost || 0,
-        premium: mspData.aws_levels?.premium?.total_cost || 0
+        economy: (mspData.aws_levels?.economy?.total_cost || 0) + laborCost,
+        standard: (mspData.aws_levels?.standard?.total_cost || 0) + laborCost,
+        premium: (mspData.aws_levels?.premium?.total_cost || 0) + laborCost
     };
     const ncpMspCosts = {
-        basic: mspData.ncp_levels?.basic?.total_cost || 0,
-        standard: mspData.ncp_levels?.standard?.total_cost || 0,
-        premium: mspData.ncp_levels?.premium?.total_cost || 0
+        basic: (mspData.ncp_levels?.basic?.total_cost || 0) + laborCost,
+        standard: (mspData.ncp_levels?.standard?.total_cost || 0) + laborCost,
+        premium: (mspData.ncp_levels?.premium?.total_cost || 0) + laborCost
     };
     
     // 수익성 분석 결과 표시
@@ -1763,10 +1769,10 @@ function displayProfitabilityAnalysis(data) {
                             </div>
                         </div>
                         
-                        <!-- 인프라만 (MSP 없음) 수익성 -->
+                        <!-- 1단계: 인프라만 -->
                         <div class="row mb-3">
                             <div class="col-12">
-                                <h6 class="text-secondary mb-2">⚫ 인프라만 (MSP 서비스 없음)</h6>
+                                <h6 class="text-secondary mb-2">⚫ 1단계: 인프라만</h6>
                             </div>
                             <div class="col-md-6">
                                 <div class="text-center p-2 border rounded">
@@ -1788,10 +1794,35 @@ function displayProfitabilityAnalysis(data) {
                             </div>
                         </div>
                         
-                        <!-- AWS MSP 옵션별 수익성 -->
+                        <!-- 2단계: 인프라 + 인건비 -->
                         <div class="row mb-3">
                             <div class="col-12">
-                                <h6 class="text-info mb-2">🔵 AWS MSP 옵션별 수익성</h6>
+                                <h6 class="text-primary mb-2">🔵 2단계: 인프라 + 인건비</h6>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">AWS 인프라 + 인건비</h6>
+                                    <h6 class="${totalRevenue > (awsCostKRW + laborCost) ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - (awsCostKRW + laborCost)).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${(awsCostKRW + laborCost) > 0 ? ((totalRevenue - (awsCostKRW + laborCost)) / (awsCostKRW + laborCost) * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-center p-2 border rounded">
+                                    <h6 class="text-muted mb-1">NCP 인프라 + 인건비</h6>
+                                    <h6 class="${totalRevenue > (ncpCostKRW + laborCost) ? 'text-success' : 'text-danger'}">
+                                        ₩${(totalRevenue - (ncpCostKRW + laborCost)).toLocaleString()}
+                                    </h6>
+                                    <small class="text-muted">수익률: ${(ncpCostKRW + laborCost) > 0 ? ((totalRevenue - (ncpCostKRW + laborCost)) / (ncpCostKRW + laborCost) * 100).toFixed(1) : 0}%</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 3단계: AWS MSP 옵션별 수익성 (인프라 + 인건비 + MSP) -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="text-info mb-2">🔵 3단계: AWS MSP 옵션별 (인프라 + 인건비 + MSP)</h6>
                             </div>
                             <div class="col-md-4">
                                 <div class="text-center p-2 border rounded">
@@ -1822,10 +1853,10 @@ function displayProfitabilityAnalysis(data) {
                             </div>
                         </div>
                         
-                        <!-- NCP MSP 옵션별 수익성 -->
+                        <!-- 3단계: NCP MSP 옵션별 수익성 (인프라 + 인건비 + MSP) -->
                         <div class="row">
                             <div class="col-12">
-                                <h6 class="text-warning mb-2">🟡 NCP MSP 옵션별 수익성</h6>
+                                <h6 class="text-warning mb-2">🟡 3단계: NCP MSP 옵션별 (인프라 + 인건비 + MSP)</h6>
                             </div>
                             <div class="col-md-4">
                                 <div class="text-center p-2 border rounded">
@@ -1917,6 +1948,7 @@ function displayProfitabilityAnalysis(data) {
                                             <div class="col-md-6">
                                                 <h6 class="text-info">💰 MSP 비용 포함 수익성 계산</h6>
                                                 <div class="small text-muted mb-3">
+                                                    <strong>총비용 = 인프라비용 + MSP비용 + 인건비</strong><br><br>
                                                     <strong>AWS MSP 옵션별:</strong><br>
                                                     • Economy: ₩${totalRevenue.toLocaleString()} - ₩${awsMspCosts.economy.toLocaleString()} = ₩${(totalRevenue - awsMspCosts.economy).toLocaleString()}<br>
                                                     • Standard: ₩${totalRevenue.toLocaleString()} - ₩${awsMspCosts.standard.toLocaleString()} = ₩${(totalRevenue - awsMspCosts.standard).toLocaleString()}<br>
@@ -1947,7 +1979,7 @@ function displayProfitabilityAnalysis(data) {
                                                         <i class="fas fa-lightbulb me-2"></i>견적 조언 및 팁
                                                     </h6>
                                                     <ul class="mb-0 small">
-                                                        ${generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts, ncpMspCosts, quantities, pricing).map(tip => `<li>${tip}</li>`).join('')}
+                                                        ${generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts, ncpMspCosts, quantities, pricing, laborCost).map(tip => `<li>${tip}</li>`).join('')}
                                                     </ul>
                                                 </div>
                                             </div>
@@ -1972,7 +2004,6 @@ function displayProfitabilityAnalysis(data) {
     console.log("=== 수익성 분석 표시 완료 ===");
 }
 
-// ==================== 프로젝트 관리 기능 ====================
 
 // 저장된 프로젝트 목록 가져오기
 function getStoredProjects() {
@@ -2007,7 +2038,8 @@ function getCurrentPricing() {
         ta: parsePrice(document.getElementById('priceTA')?.value),
         qa: parsePrice(document.getElementById('priceQA')?.value),
         stt: parsePrice(document.getElementById('priceSTT')?.value),
-        aicm: parsePrice(document.getElementById('priceAICM')?.value)
+        aicm: parsePrice(document.getElementById('priceAICM')?.value),
+        labor: parsePrice(document.getElementById('laborCost')?.value)
     };
 }
 
@@ -2055,7 +2087,13 @@ function loadQuantities(quantities) {
 // 수주단가 데이터 로드
 function loadPricing(pricing) {
     Object.keys(pricing).forEach(key => {
-        const elementId = `price${key.charAt(0).toUpperCase() + key.slice(1)}`;
+        let elementId;
+        if (key === 'labor') {
+            elementId = 'laborCost';
+        } else {
+            elementId = `price${key.charAt(0).toUpperCase() + key.slice(1)}`;
+        }
+        
         const element = document.getElementById(elementId);
         if (element) {
             element.value = (pricing[key] || 0).toLocaleString();
@@ -2137,7 +2175,6 @@ function clearAllProjects() {
         alert('프로젝트 삭제 중 오류가 발생했습니다.');
     }
 }
-
 // 프로젝트 목록 업데이트
 function updateProjectList() {
     const projects = getStoredProjects();
@@ -2219,4 +2256,362 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+
+// ==================== 여분 사양 분석 기능 ====================
+
+// 여분 사양 분석 표시 함수
+function displaySurplusAnalysis(data) {
+    console.log("=== 여분 사양 분석 시작 ===");
+    
+    // 할당된 총 사양 계산
+    const allocated = calculateAllocatedResources(data.hardware_specification);
+    const required = calculateRequiredResources(data.resources);
+    
+    // 여분 계산 (정수로 반올림)
+    const surplus = {
+        cpu: Math.round(allocated.cpu - required.cpu),
+        ram: Math.round(allocated.ram - required.ram),
+        gpu: Math.round((allocated.gpu - required.gpu) * 10) / 10,
+        storage: Math.round((allocated.storage - required.storage) * 10) / 10
+    };
+    
+    // 서버 용량 기반 추가 가능한 서비스 계산
+    const additionalCapacity = calculateAdditionalServiceCapacityFromServers(data.hardware_specification);
+    
+    const surplusHtml = `
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card border-info">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-plus-circle me-2"></i>할당 여분 사양 분석
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- 여분 사양 표시 -->
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <div class="text-center p-3 border rounded ${surplus.cpu > 0 ? 'bg-light' : ''}">
+                                    <h6 class="text-primary">🖥️ CPU 여분</h6>
+                                    <h5 class="${surplus.cpu > 0 ? 'text-success' : 'text-muted'}">
+                                        ${surplus.cpu > 0 ? '+' : ''}${surplus.cpu} 코어
+                                    </h5>
+                                    <small class="text-muted">할당: ${allocated.cpu}코어, 필요: ${required.cpu}코어</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center p-3 border rounded ${surplus.ram > 0 ? 'bg-light' : ''}">
+                                    <h6 class="text-primary">🧠 RAM 여분</h6>
+                                    <h5 class="${surplus.ram > 0 ? 'text-success' : 'text-muted'}">
+                                        ${surplus.ram > 0 ? '+' : ''}${surplus.ram} GB
+                                    </h5>
+                                    <small class="text-muted">할당: ${allocated.ram}GB, 필요: ${required.ram}GB</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center p-3 border rounded ${surplus.gpu > 0 ? 'bg-light' : ''}">
+                                    <h6 class="text-primary">🎮 GPU 여분</h6>
+                                    <h5 class="${surplus.gpu > 0 ? 'text-success' : 'text-muted'}">
+                                        ${surplus.gpu > 0 ? '+' : ''}${surplus.gpu.toFixed(1)} 개
+                                    </h5>
+                                    <small class="text-muted">할당: ${allocated.gpu}개, 필요: ${required.gpu.toFixed(1)}개</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center p-3 border rounded ${surplus.storage > 0 ? 'bg-light' : ''}">
+                                    <h6 class="text-primary">💾 스토리지 여분</h6>
+                                    <h5 class="${surplus.storage > 0 ? 'text-success' : 'text-muted'}">
+                                        ${surplus.storage > 0 ? '+' : ''}${surplus.storage.toFixed(1)} TB
+                                    </h5>
+                                    <small class="text-muted">할당: ${allocated.storage.toFixed(1)}TB, 필요: ${required.storage.toFixed(1)}TB</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 추가 서비스 가능량 -->
+                        ${Object.values(additionalCapacity).some(cap => cap > 0) ? `
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="alert alert-success">
+                                    <h6 class="alert-heading">
+                                        <i class="fas fa-chart-line me-2"></i>여분으로 추가 가능한 서비스
+                                    </h6>
+                                    <div class="row">
+                                        ${additionalCapacity.callbot > 0 ? `
+                                        <div class="col-md-4 mb-2">
+                                            <strong>콜봇:</strong> <span class="text-success">+${additionalCapacity.callbot}채널</span> 추가 가능
+                                        </div>
+                                        ` : ''}
+                                        ${additionalCapacity.chatbot > 0 ? `
+                                        <div class="col-md-4 mb-2">
+                                            <strong>챗봇:</strong> <span class="text-success">+${additionalCapacity.chatbot}채널</span> 추가 가능
+                                        </div>
+                                        ` : ''}
+                                        ${additionalCapacity.advisor > 0 ? `
+                                        <div class="col-md-4 mb-2">
+                                            <strong>어드바이저:</strong> <span class="text-success">+${additionalCapacity.advisor}명</span> 추가 가능
+                                        </div>
+                                        ` : ''}
+                                        ${additionalCapacity.ta > 0 ? `
+                                        <div class="col-md-4 mb-2">
+                                            <strong>TA:</strong> <span class="text-success">+${additionalCapacity.ta}명</span> 추가 가능
+                                        </div>
+                                        ` : ''}
+                                        ${additionalCapacity.qa > 0 ? `
+                                        <div class="col-md-4 mb-2">
+                                            <strong>QA:</strong> <span class="text-success">+${additionalCapacity.qa}명</span> 추가 가능
+                                        </div>
+                                        ` : ''}
+                                        ${additionalCapacity.stt > 0 ? `
+                                        <div class="col-md-4 mb-2">
+                                            <strong>STT:</strong> <span class="text-success">+${additionalCapacity.stt}채널</span> 추가 가능
+                                        </div>
+                                        ` : ''}
+                                    </div>
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        현재 할당된 인스턴스에서 추가 비용 없이 확장 가능한 용량입니다.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        ` : `
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <small>
+                                        <i class="fas fa-check-circle me-1"></i>
+                                        현재 사양이 최적으로 할당되어 여분이 거의 없습니다.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        `}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 수익성 분석 다음에 여분 분석 추가
+    const profitabilitySection = document.querySelector('#profitabilitySection');
+    if (profitabilitySection && profitabilitySection.parentNode) {
+        // 기존 여분 분석 제거 (중복 방지)
+        const existingSurplus = document.querySelector('.surplus-analysis');
+        if (existingSurplus) {
+            existingSurplus.remove();
+        }
+        
+        const surplusDiv = document.createElement('div');
+        surplusDiv.className = 'surplus-analysis';
+        surplusDiv.innerHTML = surplusHtml;
+        profitabilitySection.parentNode.insertBefore(surplusDiv, profitabilitySection.nextSibling);
+    }
+    
+    console.log("=== 여분 사양 분석 표시 완료 ===");
+}
+
+// 할당된 총 리소스 계산 (인프라 서버 제외)
+function calculateAllocatedResources(hardwareSpec) {
+    let totalCPU = 0, totalRAM = 0, totalGPU = 0, totalStorage = 0;
+    
+    // GPU 서버만 계산 (서비스 전용)
+    if (hardwareSpec.gpu_servers) {
+        hardwareSpec.gpu_servers.forEach(server => {
+            totalCPU += server.cpu_cores * server.count;
+            totalRAM += server.ram_gb * server.count;
+            totalGPU += server.gpu_per_server * server.count;
+            totalStorage += server.storage_nvme_tb * server.count;
+        });
+    }
+    
+    // CPU 서버만 계산 (서비스 전용)
+    if (hardwareSpec.cpu_servers) {
+        hardwareSpec.cpu_servers.forEach(server => {
+            totalCPU += server.cpu_cores * server.count;
+            totalRAM += server.ram_gb * server.count;
+            totalStorage += (server.storage_ssd_tb || 0.5) * server.count;
+        });
+    }
+    
+    // 인프라 서버는 제외 (공통 서비스 서버는 가용 리소스로 계산하지 않음)
+    
+    return {
+        cpu: totalCPU,
+        ram: totalRAM,
+        gpu: totalGPU,
+        storage: totalStorage
+    };
+}
+
+// 필요한 총 리소스 계산
+function calculateRequiredResources(resources) {
+    return {
+        cpu: resources.cpu.total || 0,
+        ram: resources.actual_memory_gb || 0,
+        gpu: resources.gpu.total || 0,
+        storage: resources.storage.with_backup_tb || 0
+    };
+}
+
+// 여분으로 추가 가능한 서비스 용량 계산
+function calculateAdditionalServiceCapacity(surplus) {
+    // 서비스별 리소스 요구량 (대략적인 추정)
+    const serviceRequirements = {
+        callbot: { cpu: 0.5, ram: 1, gpu: 0.1 }, // 콜봇 1채널당 필요 리소스
+        chatbot: { cpu: 0.3, ram: 0.8, gpu: 0.05 }, // 챗봇 1채널당 필요 리소스
+        advisor: { cpu: 2, ram: 4, gpu: 0.2 }, // 어드바이저 1명당 필요 리소스
+        ta: { cpu: 1, ram: 2, gpu: 0 }, // TA 1명당 필요 리소스
+        qa: { cpu: 0.5, ram: 1, gpu: 0 }, // QA 1명당 필요 리소스
+        stt: { cpu: 1, ram: 2, gpu: 0 } // STT 1채널당 필요 리소스
+    };
+    
+    const additionalCapacity = {};
+    
+    Object.keys(serviceRequirements).forEach(service => {
+        const req = serviceRequirements[service];
+        
+        // 각 리소스별로 제한 요소 찾기
+        const limits = [];
+        if (req.cpu > 0) limits.push(Math.floor(surplus.cpu / req.cpu));
+        if (req.ram > 0) limits.push(Math.floor(surplus.ram / req.ram));
+        if (req.gpu > 0) limits.push(Math.floor(surplus.gpu / req.gpu));
+        
+        // 가장 제한적인 리소스 기준으로 추가 가능량 계산
+        additionalCapacity[service] = limits.length > 0 ? Math.max(0, Math.min(...limits)) : 0;
+    });
+    
+    return additionalCapacity;
+}
+
+// 서버 용량 기반 추가 가능한 서비스 계산
+function calculateAdditionalServiceCapacityFromServers(hardwareSpec) {
+    const additionalCapacity = {
+        callbot: 0,
+        chatbot: 0,
+        advisor: 0,
+        ta: 0,
+        qa: 0,
+        stt: 0
+    };
+    
+    // 현재 입력된 수량 가져오기
+    const currentQuantities = {
+        callbot: parseInt(document.getElementById('callbot')?.value) || 0,
+        chatbot: parseInt(document.getElementById('chatbot')?.value) || 0,
+        advisor: parseInt(document.getElementById('advisor')?.value) || 0,
+        ta: parseInt(document.getElementById('ta')?.value) || 0,
+        qa: parseInt(document.getElementById('qa')?.value) || 0,
+        stt: parseInt(document.getElementById('stt')?.value) || 0
+    };
+    
+    // GPU 서버별 추가 용량 계산
+    if (hardwareSpec.gpu_servers) {
+        hardwareSpec.gpu_servers.forEach(server => {
+            if (server.type.includes('TTS')) {
+                // TTS 서버: 콜봇 전용 (1GPU당 약 100채널)
+                const maxCallbotPerServer = server.gpu_per_server * 100;
+                const totalMaxCallbot = maxCallbotPerServer * server.count;
+                additionalCapacity.callbot += Math.max(0, totalMaxCallbot - currentQuantities.callbot);
+            }
+            
+            if (server.type.includes('NLP')) {
+                // NLP 서버: 콜봇, 챗봇, 어드바이저 처리 (1GPU당 200채널)
+                const maxChannelsPerGPU = 200;
+                const totalMaxChannels = server.gpu_per_server * server.count * maxChannelsPerGPU;
+                const currentUsage = currentQuantities.callbot + currentQuantities.chatbot + currentQuantities.advisor;
+                const remaining = Math.max(0, totalMaxChannels - currentUsage);
+                
+                // 남은 용량을 서비스별로 분배
+                additionalCapacity.callbot += Math.floor(remaining * 0.5);
+                additionalCapacity.chatbot += Math.floor(remaining * 0.3);
+                additionalCapacity.advisor += Math.floor(remaining * 0.2);
+            }
+            
+            if (server.type.includes('AICM')) {
+                // AICM 서버: 어드바이저 전용 (1GPU당 50명)
+                const maxAdvisorPerGPU = 50;
+                const totalMaxAdvisor = server.gpu_per_server * server.count * maxAdvisorPerGPU;
+                additionalCapacity.advisor += Math.max(0, totalMaxAdvisor - currentQuantities.advisor);
+            }
+        });
+    }
+    
+    // CPU 서버 기반 계산
+    if (hardwareSpec.cpu_servers) {
+        hardwareSpec.cpu_servers.forEach(server => {
+            if (server.type.includes('STT')) {
+                // STT 서버: 1코어당 6.5채널
+                const maxSTTChannels = server.cpu_cores * server.count * 6.5;
+                additionalCapacity.stt += Math.max(0, Math.floor(maxSTTChannels - currentQuantities.stt));
+            }
+            
+            if (server.type.includes('TA')) {
+                // TA 서버: 1코어당 약 1명
+                const maxTA = server.cpu_cores * server.count;
+                additionalCapacity.ta += Math.max(0, maxTA - currentQuantities.ta);
+            }
+        });
+    }
+    
+    // QA는 별도 서버가 없으므로 기존 서비스 서버의 여분 CPU로만 처리
+    // (인프라 서버는 공통 서비스 전용이므로 제외)
+    
+    return additionalCapacity;
+}
+
+// ==================== 샘플 프로젝트 생성 기능 ====================
+
+// 11개 규모별 샘플 프로젝트 생성 및 저장
+async function createSampleProjects() {
+    try {
+        // 서버에서 샘플 프로젝트 데이터 가져오기
+        const response = await fetch('/api/create-sample-projects', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // 기존 프로젝트 가져오기
+            let existingProjects = [];
+            try {
+                const stored = localStorage.getItem('ecp_projects');
+                if (stored) {
+                    existingProjects = JSON.parse(stored);
+                }
+            } catch (e) {
+                console.error('기존 프로젝트 로드 오류:', e);
+            }
+            
+            // 새 프로젝트 추가
+            const allProjects = [...existingProjects, ...data.projects];
+            
+            // localStorage에 저장
+            localStorage.setItem('ecp_projects', JSON.stringify(allProjects));
+            
+            console.log('✅ 11개 규모별 샘플 프로젝트가 성공적으로 저장되었습니다!');
+            console.log('저장된 프로젝트:', data.projects.map(p => p.projectTitle));
+            
+            alert('11개 규모별 샘플 프로젝트가 성공적으로 저장되었습니다!\n"불러오기" 버튼을 클릭해서 확인해보세요.');
+            
+            return true;
+        } else {
+            console.error('샘플 프로젝트 생성 실패:', data.error);
+            alert('샘플 프로젝트 생성에 실패했습니다: ' + data.error);
+            return false;
+        }
+        
+    } catch (error) {
+        console.error('샘플 프로젝트 생성 오류:', error);
+        alert('샘플 프로젝트 생성 중 오류가 발생했습니다: ' + error.message);
+        return false;
+    }
+}
+
+// 수동으로 샘플 프로젝트 생성 (버튼 클릭 시)
+window.createSampleProjects = createSampleProjects;
 
