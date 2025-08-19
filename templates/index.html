@@ -60,12 +60,26 @@
                                             </h6>
                                         </div>
                                         <div class="card-body">
-                                            <div class="form-group">
+                                            <div class="form-group mb-3">
                                                 <label for="projectTitle" class="form-label fw-bold">사양 거래처 및 프로젝트 제목</label>
                                                 <input type="text" class="form-control form-control-lg" id="projectTitle" name="projectTitle" 
                                                        placeholder="예: [ABC회사] ECP-AI 시스템 하드웨어 사양서" 
                                                        value="">
                                                 <div class="form-text">이 제목이 PDF 파일명과 보고서 제목으로 사용됩니다.</div>
+                                            </div>
+                                            
+                                            <!-- 프로젝트 관리 버튼 -->
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <button type="button" class="btn btn-success btn-sm w-100" onclick="saveCurrentProject()">
+                                                        <i class="fas fa-save me-1"></i>현재 설정 저장
+                                                    </button>
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <button type="button" class="btn btn-primary btn-sm w-100" onclick="showLoadProjectModal()">
+                                                        <i class="fas fa-folder-open me-1"></i>불러오기
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -372,6 +386,34 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 프로젝트 불러오기 모달 -->
+    <div class="modal fade" id="loadProjectModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-folder-open me-2"></i>저장된 프로젝트 불러오기
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="projectList">
+                        <!-- 동적으로 생성됨 -->
+                    </div>
+                    <div id="noProjectsMessage" class="text-center text-muted" style="display: none;">
+                        <i class="fas fa-folder me-2"></i>저장된 프로젝트가 없습니다.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="clearAllProjects()">
+                        <i class="fas fa-trash me-1"></i>모든 프로젝트 삭제
+                    </button>
                 </div>
             </div>
         </div>

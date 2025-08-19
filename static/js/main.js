@@ -1969,6 +1969,225 @@ function displayProfitabilityAnalysis(data) {
     console.log("=== 수익성 분석 표시 완료 ===");
 }
 
+// ==================== 프로젝트 관리 기능 ====================
+
+// 저장된 프로젝트 목록 가져오기
+function getStoredProjects() {
+    try {
+        const projects = localStorage.getItem('ecp_projects');
+        return projects ? JSON.parse(projects) : [];
+    } catch (error) {
+        console.error('프로젝트 목록 로드 오류:', error);
+        return [];
+    }
+}
+
+// 현재 입력값 수집
+function getCurrentQuantities() {
+    return {
+        callbot: parseInt(document.getElementById('callbot')?.value) || 0,
+        chatbot: parseInt(document.getElementById('chatbot')?.value) || 0,
+        advisor: parseInt(document.getElementById('advisor')?.value) || 0,
+        stt: parseInt(document.getElementById('stt')?.value) || 0,
+        tts: parseInt(document.getElementById('tts')?.value) || 0,
+        ta: parseInt(document.getElementById('ta')?.value) || 0,
+        qa: parseInt(document.getElementById('qa')?.value) || 0
+    };
+}
+
+// 현재 수주단가 수집
+function getCurrentPricing() {
+    return {
+        callbot: parsePrice(document.getElementById('priceCallbot')?.value),
+        chatbot: parsePrice(document.getElementById('priceChatbot')?.value),
+        advisor: parsePrice(document.getElementById('priceAdvisor')?.value),
+        ta: parsePrice(document.getElementById('priceTA')?.value),
+        qa: parsePrice(document.getElementById('priceQA')?.value),
+        stt: parsePrice(document.getElementById('priceSTT')?.value),
+        aicm: parsePrice(document.getElementById('priceAICM')?.value)
+    };
+}
+
+// 현재 프로젝트 저장
+function saveCurrentProject() {
+    try {
+        const projectTitle = document.getElementById('projectTitle')?.value?.trim();
+        
+        if (!projectTitle) {
+            alert('프로젝트 제목을 입력해주세요.');
+            return;
+        }
+        
+        const projectData = {
+            id: Date.now(),
+            projectTitle: projectTitle,
+            createdAt: new Date().toISOString(),
+            quantities: getCurrentQuantities(),
+            pricing: getCurrentPricing()
+        };
+        
+        const projects = getStoredProjects();
+        projects.push(projectData);
+        localStorage.setItem('ecp_projects', JSON.stringify(projects));
+        
+        alert(`프로젝트 "${projectTitle}"이(가) 저장되었습니다.`);
+        console.log('프로젝트 저장 완료:', projectData);
+        
+    } catch (error) {
+        console.error('프로젝트 저장 오류:', error);
+        alert('프로젝트 저장 중 오류가 발생했습니다.');
+    }
+}
+
+// 수량 데이터 로드
+function loadQuantities(quantities) {
+    Object.keys(quantities).forEach(key => {
+        const element = document.getElementById(key);
+        if (element) {
+            element.value = quantities[key] || 0;
+        }
+    });
+}
+
+// 수주단가 데이터 로드
+function loadPricing(pricing) {
+    Object.keys(pricing).forEach(key => {
+        const elementId = `price${key.charAt(0).toUpperCase() + key.slice(1)}`;
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.value = (pricing[key] || 0).toLocaleString();
+        }
+    });
+}
+
+// 프로젝트 불러오기
+function loadProject(projectId) {
+    try {
+        const projects = getStoredProjects();
+        const project = projects.find(p => p.id === projectId);
+        
+        if (!project) {
+            alert('프로젝트를 찾을 수 없습니다.');
+            return;
+        }
+        
+        // 제목 로드
+        document.getElementById('projectTitle').value = project.projectTitle;
+        
+        // 수량 로드
+        loadQuantities(project.quantities);
+        
+        // 수주단가 로드
+        loadPricing(project.pricing);
+        
+        // 모달 닫기
+        const modal = bootstrap.Modal.getInstance(document.getElementById('loadProjectModal'));
+        if (modal) {
+            modal.hide();
+        }
+        
+        alert(`프로젝트 "${project.projectTitle}"을(를) 불러왔습니다.`);
+        console.log('프로젝트 로드 완료:', project);
+        
+    } catch (error) {
+        console.error('프로젝트 로드 오류:', error);
+        alert('프로젝트 불러오기 중 오류가 발생했습니다.');
+    }
+}
+
+// 프로젝트 삭제
+function deleteProject(projectId) {
+    try {
+        if (!confirm('이 프로젝트를 삭제하시겠습니까?')) {
+            return;
+        }
+        
+        const projects = getStoredProjects();
+        const filteredProjects = projects.filter(p => p.id !== projectId);
+        localStorage.setItem('ecp_projects', JSON.stringify(filteredProjects));
+        
+        // 프로젝트 목록 새로고침
+        updateProjectList();
+        
+        alert('프로젝트가 삭제되었습니다.');
+        
+    } catch (error) {
+        console.error('프로젝트 삭제 오류:', error);
+        alert('프로젝트 삭제 중 오류가 발생했습니다.');
+    }
+}
+
+// 모든 프로젝트 삭제
+function clearAllProjects() {
+    try {
+        if (!confirm('모든 저장된 프로젝트를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) {
+            return;
+        }
+        
+        localStorage.removeItem('ecp_projects');
+        updateProjectList();
+        
+        alert('모든 프로젝트가 삭제되었습니다.');
+        
+    } catch (error) {
+        console.error('전체 프로젝트 삭제 오류:', error);
+        alert('프로젝트 삭제 중 오류가 발생했습니다.');
+    }
+}
+
+// 프로젝트 목록 업데이트
+function updateProjectList() {
+    const projects = getStoredProjects();
+    const projectList = document.getElementById('projectList');
+    const noProjectsMessage = document.getElementById('noProjectsMessage');
+    
+    if (projects.length === 0) {
+        projectList.innerHTML = '';
+        noProjectsMessage.style.display = 'block';
+        return;
+    }
+    
+    noProjectsMessage.style.display = 'none';
+    
+    // 최신 순으로 정렬
+    projects.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    
+    projectList.innerHTML = projects.map(project => {
+        const createdDate = new Date(project.createdAt).toLocaleDateString('ko-KR');
+        const quantities = project.quantities;
+        const quantitySummary = [
+            quantities.callbot > 0 ? `콜봇: ${quantities.callbot}` : null,
+            quantities.chatbot > 0 ? `챗봇: ${quantities.chatbot}` : null,
+            quantities.advisor > 0 ? `어드바이저: ${quantities.advisor}` : null,
+            quantities.ta > 0 ? `TA: ${quantities.ta}` : null,
+            quantities.qa > 0 ? `QA: ${quantities.qa}` : null,
+            quantities.stt > 0 ? `STT: ${quantities.stt}` : null
+        ].filter(item => item).join(', ');
+        
+        return `
+            <div class="list-group-item list-group-item-action">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1" onclick="loadProject(${project.id})" style="cursor: pointer;">
+                        <h6 class="mb-1">${project.projectTitle}</h6>
+                        <p class="mb-1 small text-muted">${quantitySummary || '수량 정보 없음'}</p>
+                        <small class="text-muted">${createdDate}</small>
+                    </div>
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="event.stopPropagation(); deleteProject(${project.id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// 프로젝트 불러오기 모달 표시
+function showLoadProjectModal() {
+    updateProjectList();
+    const modal = new bootstrap.Modal(document.getElementById('loadProjectModal'));
+    modal.show();
+}
+
 // 가격 입력 필드 포맷팅 이벤트 리스너 추가
 document.addEventListener('DOMContentLoaded', function() {
     // 모든 가격 입력 필드에 포맷팅 적용
