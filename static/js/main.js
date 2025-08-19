@@ -1601,19 +1601,30 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
     console.log("=== 통합 클라우드 비용 비교 표시 완료 ===");
 }
 
+// 가격 문자열을 숫자로 변환하는 함수
+function parsePrice(priceString) {
+    if (!priceString) return 0;
+    return parseInt(priceString.toString().replace(/,/g, '')) || 0;
+}
+
+// 숫자를 쉼표 포함 가격 문자열로 변환하는 함수
+function formatPrice(number) {
+    return number.toLocaleString();
+}
+
 // 수익성 분석 표시 함수
 function displayProfitabilityAnalysis(data) {
     console.log("=== 수익성 분석 시작 ===");
     
-    // 수주단가 데이터 가져오기
+    // 수주단가 데이터 가져오기 (쉼표 제거 후 파싱)
     const pricing = {
-        callbot: parseInt(document.getElementById('priceCallbot')?.value) || 0,
-        chatbot: parseInt(document.getElementById('priceChatbot')?.value) || 0,
-        advisor: parseInt(document.getElementById('priceAdvisor')?.value) || 0,
-        ta: parseInt(document.getElementById('priceTA')?.value) || 0,
-        qa: parseInt(document.getElementById('priceQA')?.value) || 0,
-        stt: parseInt(document.getElementById('priceSTT')?.value) || 0,
-        aicm: parseInt(document.getElementById('priceAICM')?.value) || 0
+        callbot: parsePrice(document.getElementById('priceCallbot')?.value),
+        chatbot: parsePrice(document.getElementById('priceChatbot')?.value),
+        advisor: parsePrice(document.getElementById('priceAdvisor')?.value),
+        ta: parsePrice(document.getElementById('priceTA')?.value),
+        qa: parsePrice(document.getElementById('priceQA')?.value),
+        stt: parsePrice(document.getElementById('priceSTT')?.value),
+        aicm: parsePrice(document.getElementById('priceAICM')?.value)
     };
     
     // 수량 데이터 가져오기
@@ -1627,12 +1638,10 @@ function displayProfitabilityAnalysis(data) {
         aicm: parseInt(document.getElementById('advisor')?.value) || 0 // AICM은 어드바이저 수량과 동일
     };
     
-    // 수주단가가 입력된 경우에만 분석 표시
+    // 수주단가 확인 (기본값이 있으므로 항상 표시)
     const totalPricing = Object.values(pricing).reduce((sum, price) => sum + price, 0);
-    if (totalPricing === 0) {
-        console.log("수주단가가 입력되지 않아 수익성 분석을 건너뜁니다.");
-        return;
-    }
+    console.log("총 수주단가:", totalPricing);
+    console.log("수주단가 상세:", pricing);
     
     // 총 수주 금액 계산 (월간)
     const totalRevenue = 
@@ -1731,4 +1740,33 @@ function displayProfitabilityAnalysis(data) {
     
     console.log("=== 수익성 분석 표시 완료 ===");
 }
+
+// 가격 입력 필드 포맷팅 이벤트 리스너 추가
+document.addEventListener('DOMContentLoaded', function() {
+    // 모든 가격 입력 필드에 포맷팅 적용
+    const priceInputs = document.querySelectorAll('.price-input');
+    
+    priceInputs.forEach(input => {
+        // 입력 시 쉼표 자동 추가
+        input.addEventListener('input', function() {
+            let value = this.value.replace(/,/g, '');
+            if (value && !isNaN(value)) {
+                this.value = parseInt(value).toLocaleString();
+            }
+        });
+        
+        // 포커스 시 쉼표 제거 (편집 용이)
+        input.addEventListener('focus', function() {
+            this.value = this.value.replace(/,/g, '');
+        });
+        
+        // 포커스 아웃 시 쉼표 추가
+        input.addEventListener('blur', function() {
+            let value = this.value.replace(/,/g, '');
+            if (value && !isNaN(value)) {
+                this.value = parseInt(value).toLocaleString();
+            }
+        });
+    });
+});
 
