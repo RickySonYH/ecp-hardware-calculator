@@ -26,11 +26,50 @@
 
     <div class="container mt-4">
         <!-- PDF용 프로젝트 제목 (인쇄시에만 표시) -->
+        {% if print_mode and calculation_data %}
+        <div class="pdf-project-title" style="display: block;">
+            <div id="pdfProjectTitle">{{ calculation_data.inputs.projectTitle or 'ECP-AI 하드웨어 사양서' }}</div>
+        </div>
+        {% else %}
         <div class="pdf-project-title" style="display: none;">
             <div id="pdfProjectTitle"></div>
         </div>
+        {% endif %}
         
         <!-- 입력값 요약 (PDF에 포함) -->
+        {% if print_mode and calculation_data %}
+        <div class="card-body border-bottom" id="inputSummary" style="display: block;">
+            <h6 class="text-muted mb-3">
+                <i class="fas fa-list me-2"></i>입력된 서비스 요구사항
+            </h6>
+            <div class="row">
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>콜봇:</strong> <span id="inputCallbot">{{ calculation_data.inputs.callbot or 0 }}</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>챗봇:</strong> <span id="inputChatbot">{{ calculation_data.inputs.chatbot or 0 }}</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>어드바이저:</strong> <span id="inputAdvisor">{{ calculation_data.inputs.advisor or 0 }}</span> 명
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>STT:</strong> <span id="inputSTT">{{ calculation_data.inputs.stt or 0 }}</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>TTS:</strong> <span id="inputTTS">{{ calculation_data.inputs.tts or 0 }}</span> 채널
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>TA:</strong> <span id="inputTA">{{ calculation_data.inputs.ta or 0 }}</span> 명
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>QA:</strong> <span id="inputQA">{{ calculation_data.inputs.qa or 0 }}</span> 명
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <strong>GPU 타입:</strong> <span id="inputGPUType">{{ calculation_data.inputs.gpu_type or 'auto' }}</span>
+                </div>
+            </div>
+        </div>
+        {% else %}
         <div class="card-body border-bottom" id="inputSummary" style="display: none;">
             <h6 class="text-muted mb-3">
                 <i class="fas fa-list me-2"></i>입력된 서비스 요구사항
@@ -62,6 +101,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
         
         {% if not print_mode %}
         <div class="row">
@@ -199,7 +239,11 @@
         {% endif %}
 
         <!-- 결과 표시 영역 -->
+        {% if print_mode and calculation_data %}
+        <div id="results" class="mt-4" style="display: block;">
+        {% else %}
         <div id="results" class="mt-4" style="display: none;">
+        {% endif %}
             <!-- 로딩 표시 -->
             <div id="loading" class="text-center" style="display: none;">
                 <div class="spinner-border text-primary" role="status">
@@ -348,58 +392,26 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     
-    {% if print_mode %}
+    {% if print_mode and calculation_data %}
     <script>
-        // 출력 모드에서 세션 데이터 기반으로 결과 표시
+        // 출력 모드에서 서버사이드 데이터로 결과 표시
         document.addEventListener('DOMContentLoaded', function() {
-            // 세션에서 마지막 계산 결과 가져오기
-            fetch('/api/get-last-calculation')
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success && data.calculation_data) {
-                        // 입력값 요약 업데이트
-                        const inputs = data.calculation_data.inputs;
-                        if (inputs) {
-                            document.getElementById('inputCallbot').textContent = inputs.callbot || 0;
-                            document.getElementById('inputChatbot').textContent = inputs.chatbot || 0;
-                            document.getElementById('inputAdvisor').textContent = inputs.advisor || 0;
-                            document.getElementById('inputSTT').textContent = inputs.stt || 0;
-                            document.getElementById('inputTTS').textContent = inputs.tts || 0;
-                            document.getElementById('inputTA').textContent = inputs.ta || 0;
-                            document.getElementById('inputQA').textContent = inputs.qa || 0;
-                            document.getElementById('inputGPUType').textContent = inputs.gpu_type || 'auto';
+            const calculationData = {{ calculation_data | tojson }};
+            
+            // 결과 표시
+            displayResults(calculationData);
+            
+            // 차트 렌더링 완료까지 추가 대기
+            setTimeout(() => {
+                // 차트가 있다면 다시 렌더링 트리거
+                if (window.Chart && window.Chart.instances) {
+                    Object.values(window.Chart.instances).forEach(chart => {
+                        if (chart && chart.update) {
+                            chart.update();
                         }
-                        
-                        // 입력값 요약 표시
-                        document.getElementById('inputSummary').style.display = 'block';
-                        
-                        // 결과 표시
-                        document.getElementById('results').style.display = 'block';
-                        displayResults(data.calculation_data);
-                        
-                        // 차트 렌더링 완료까지 추가 대기
-                        setTimeout(() => {
-                            // 차트가 있다면 다시 렌더링 트리거
-                            if (window.Chart && window.Chart.instances) {
-                                Object.values(window.Chart.instances).forEach(chart => {
-                                    if (chart && chart.update) {
-                                        chart.update();
-                                    }
-                                });
-                            }
-                        }, 1000);
-                        
-                        // PDF 제목 설정
-                        const pdfTitle = document.getElementById('pdfProjectTitle');
-                        if (pdfTitle) {
-                            pdfTitle.textContent = inputs?.projectTitle || 'ECP-AI 하드웨어 사양서';
-                            pdfTitle.parentElement.style.display = 'block';
-                        }
-                    }
-                })
-                .catch(error => {
-                    console.error('출력 모드 데이터 로드 실패:', error);
-                });
+                    });
+                }
+            }, 1000);
         });
     </script>
     {% endif %}

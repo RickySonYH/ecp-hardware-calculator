@@ -27,7 +27,24 @@ calculator = ECPHardwareCalculator()
 def index():
     """메인 페이지 (출력 모드 지원)"""
     print_mode = request.args.get('print') == 'true'
-    return render_template('index.html', print_mode=print_mode)
+    
+    # 출력 모드일 때 계산 데이터 미리 로드
+    calculation_data = None
+    if print_mode:
+        try:
+            # 임시 파일에서 데이터 읽기
+            temp_data_path = os.path.join(tempfile.gettempdir(), 'last_calculation.json')
+            if os.path.exists(temp_data_path):
+                with open(temp_data_path, 'r', encoding='utf-8') as f:
+                    calculation_data = json.load(f)
+                logging.info("출력 모드: 임시 파일에서 계산 데이터 로드 성공")
+            elif 'last_calculation' in session:
+                calculation_data = session['last_calculation']
+                logging.info("출력 모드: 세션에서 계산 데이터 로드 성공")
+        except Exception as e:
+            logging.error(f"출력 모드 데이터 로드 실패: {e}")
+    
+    return render_template('index.html', print_mode=print_mode, calculation_data=calculation_data)
 
 @app.route('/settings')
 def settings():
