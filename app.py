@@ -38,6 +38,7 @@ def index():
                 with open(temp_data_path, 'r', encoding='utf-8') as f:
                     calculation_data = json.load(f)
                 logging.info("출력 모드: 임시 파일에서 계산 데이터 로드 성공")
+                logging.info(f"입력 데이터: {calculation_data.get('inputs', {})}")
             elif 'last_calculation' in session:
                 calculation_data = session['last_calculation']
                 logging.info("출력 모드: 세션에서 계산 데이터 로드 성공")

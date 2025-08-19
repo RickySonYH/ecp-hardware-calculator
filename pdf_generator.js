@@ -34,16 +34,16 @@ async function generatePDF(url, outputPath, options = {}) {
         // 추가 안정화 대기
         await page.waitForTimeout(1000);
         
-        // PDF 생성 옵션
+        // PDF 생성 옵션 (세로 형태, 여백 최소화)
         const pdfOptions = {
-            format: 'A3',
-            landscape: true,
+            format: 'A4',
+            landscape: false, // 세로 형태
             printBackground: true,
             margin: {
-                top: '1cm',
-                bottom: '1cm',
-                left: '1cm',
-                right: '1cm'
+                top: '0.5cm',
+                bottom: '0.5cm',
+                left: '0.5cm',
+                right: '0.5cm'
             },
             preferCSSPageSize: true,
             ...options
