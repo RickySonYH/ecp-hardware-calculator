@@ -1,0 +1,16 @@
+{
+  "name": "ecp-hardware-calculator-pdf",
+  "version": "1.0.0",
+  "description": "PDF generation service for ECP Hardware Calculator",
+  "main": "pdf_generator.js",
+  "scripts": {
+    "install-playwright": "npx playwright install chromium",
+    "generate-pdf": "node pdf_generator.js"
+  },
+  "dependencies": {
+    "playwright": "^1.40.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
