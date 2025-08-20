@@ -59,7 +59,7 @@ class AWSInstanceMapper:
             return {}
     
     def find_best_match(self, required_vcpu: int, required_memory: float, 
-                       gpu_required: bool = False, gpu_count: int = 0) -> Optional[AWSInstance]:
+                       gpu_required: bool = False, gpu_count: int = 0) -> tuple[Optional[AWSInstance], str]:
         """요구사항에 가장 적합한 AWS 인스턴스 찾기"""
         
         suitable_instances = []
@@ -77,12 +77,46 @@ class AWSInstanceMapper:
                         suitable_instances.append(instance)
         
         if not suitable_instances:
-            return None
+            # 정확히 일치하는 인스턴스가 없으면 가장 유사한 인스턴스 찾기
+            closest_instance = self._find_closest_match(required_vcpu, required_memory, gpu_required, gpu_count)
+            return closest_instance, "유사 매칭" if closest_instance else "매핑 실패"
         
         # 비용 효율성 기준으로 정렬 (비용 대비 성능)
         suitable_instances.sort(key=lambda x: x.monthly_cost_usd)
         
-        return suitable_instances[0]
+        return suitable_instances[0], "정확 매칭"
+    
+    def _find_closest_match(self, required_vcpu: int, required_memory: float, 
+                           gpu_required: bool = False, gpu_count: int = 0) -> Optional[AWSInstance]:
+        """요구사항에 가장 유사한 AWS 인스턴스 찾기 (정확한 매칭 실패 시)"""
+        
+        best_match = None
+        best_score = float('inf')
+        
+        for instance in self.instances.values():
+            # GPU 요구사항 체크
+            if gpu_required and instance.gpu_count == 0:
+                continue
+            if not gpu_required and instance.gpu_count > 0:
+                continue
+                
+            # 유사도 점수 계산 (낮을수록 좋음)
+            cpu_diff = abs(instance.vcpu - required_vcpu)
+            memory_diff = abs(instance.memory_gb - required_memory)
+            gpu_diff = abs(instance.gpu_count - gpu_count) if gpu_required else 0
+            
+            # 가중 점수 계산 (CPU 30%, Memory 40%, GPU 30%)
+            score = (cpu_diff * 0.3) + (memory_diff * 0.4) + (gpu_diff * 0.3)
+            
+            # 너무 작은 인스턴스는 페널티 (최소 요구사항의 80% 이상)
+            if instance.vcpu < required_vcpu * 0.8 or instance.memory_gb < required_memory * 0.8:
+                score += 1000  # 큰 페널티
+            
+            if score < best_score:
+                best_score = score
+                best_match = instance
+        
+        return best_match
     
     def map_hardware_to_aws(self, hardware_specs: List[Dict[str, Any]]) -> AWSCostAnalysis:
         """하드웨어 사양을 AWS 인스턴스로 매핑하고 비용 분석"""
@@ -102,7 +136,7 @@ class AWSInstanceMapper:
             gpu_required = gpu_count > 0
             
             # 적합한 AWS 인스턴스 찾기
-            aws_instance = self.find_best_match(
+            aws_instance, match_status = self.find_best_match(
                 required_vcpu=cpu_cores,
                 required_memory=ram_gb,
                 gpu_required=gpu_required,
@@ -136,7 +170,8 @@ class AWSInstanceMapper:
                     'quantity': quantity,
                     'monthly_cost_per_instance': aws_instance.monthly_cost_usd,
                     'total_monthly_cost': monthly_cost,
-                    'category': category
+                    'category': category,
+                    'match_status': match_status
                 })
             else:
                 self.logger.warning(f"적합한 AWS 인스턴스를 찾을 수 없음: {server_role} (CPU: {cpu_cores}, RAM: {ram_gb}GB, GPU: {gpu_count})")

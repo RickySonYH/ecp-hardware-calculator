@@ -1231,12 +1231,24 @@ function createAWSDetailTable(instanceBreakdown) {
         }
         
         let awsInstanceText = '매핑 실패';
+        let matchStatusBadge = '';
         if (awsInstance) {
             awsInstanceText = `${awsInstance.instance_type}<br>`;
             awsInstanceText += `CPU: ${awsInstance.vcpu}코어, RAM: ${awsInstance.memory_gb}GB`;
             if (awsInstance.gpu_count > 0) {
                 awsInstanceText += `<br>GPU: ${awsInstance.gpu_count}개 (${awsInstance.gpu_type})`;
             }
+            
+            // 매칭 상태 배지 추가
+            const matchStatus = instance.match_status || '정확 매칭';
+            if (matchStatus === '정확 매칭') {
+                matchStatusBadge = '<br><small><span class="badge bg-success">정확 매칭</span></small>';
+            } else if (matchStatus === '유사 매칭') {
+                matchStatusBadge = '<br><small><span class="badge bg-warning">유사 매칭</span></small>';
+            } else {
+                matchStatusBadge = '<br><small><span class="badge bg-danger">매핑 실패</span></small>';
+            }
+            awsInstanceText += matchStatusBadge;
         }
         
         const monthlyCost = instance.total_monthly_cost > 0 ? 
@@ -1404,12 +1416,24 @@ function createNCPDetailTable(instanceBreakdown) {
         }
         
         let ncpInstanceText = '매핑 실패';
+        let ncpMatchStatusBadge = '';
         if (ncpInstance) {
             ncpInstanceText = `${ncpInstance.instance_type}<br>`;
             ncpInstanceText += `CPU: ${ncpInstance.vcpu}코어, RAM: ${ncpInstance.memory_gb}GB`;
             if (ncpInstance.gpu_count > 0) {
                 ncpInstanceText += `<br>GPU: ${ncpInstance.gpu_count}개 (${ncpInstance.gpu_type})`;
             }
+            
+            // 매칭 상태 배지 추가
+            const matchStatus = instance.match_status || '정확 매칭';
+            if (matchStatus === '정확 매칭') {
+                ncpMatchStatusBadge = '<br><small><span class="badge bg-success">정확 매칭</span></small>';
+            } else if (matchStatus === '유사 매칭') {
+                ncpMatchStatusBadge = '<br><small><span class="badge bg-warning">유사 매칭</span></small>';
+            } else {
+                ncpMatchStatusBadge = '<br><small><span class="badge bg-danger">매핑 실패</span></small>';
+            }
+            ncpInstanceText += ncpMatchStatusBadge;
         }
         
         const monthlyCost = instance.total_monthly_cost > 0 ? 
