@@ -77,7 +77,7 @@ function displayInputSummary() {
         ta: document.getElementById('ta').value || '0',
         qa: document.getElementById('qa').value || '0',
         gpu_type: 'auto',
-        // 수주단가 정보
+        // 수주단가 정보 - [advice from AI] TTS 단가 추가
         pricing: {
             callbot: parseInt(document.getElementById('priceCallbot').value) || 0,
             chatbot: parseInt(document.getElementById('priceChatbot').value) || 0,
@@ -85,6 +85,7 @@ function displayInputSummary() {
             ta: parseInt(document.getElementById('priceTA').value) || 0,
             qa: parseInt(document.getElementById('priceQA').value) || 0,
             stt: parseInt(document.getElementById('priceSTT').value) || 0,
+            tts: parseInt(document.getElementById('priceTTS').value) || 0,
             aicm: parseInt(document.getElementById('priceAICM').value) || 0
         }
     };
@@ -1670,7 +1671,7 @@ function generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts
     
     // 1. 최적 옵션 추천
     if (bestOption.profit > 0) {
-        const profitRate = ((bestOption.profit / bestOption.cost) * 100).toFixed(1);
+        const profitRate = ((bestOption.profit / bestOption.cost) * 100).toFixed(0);
         advice.push(`✅ <strong>${bestOption.name}</strong>이 가장 수익성이 좋습니다 (수익률: ${profitRate}%)`);
     } else {
         advice.push(`⚠️ 모든 옵션에서 손실 발생. 수주 단가 상향 조정이 필요합니다.`);
@@ -1696,7 +1697,7 @@ function generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts
         const topService = serviceRevenues.reduce((top, current) => 
             current.revenue > top.revenue ? current : top
         );
-        const contribution = ((topService.revenue / totalRevenue) * 100).toFixed(1);
+        const contribution = ((topService.revenue / totalRevenue) * 100).toFixed(0);
         advice.push(`📈 <strong>${topService.name}</strong>이 수익 기여도가 가장 높습니다 (${contribution}%)`);
     }
     
@@ -1714,8 +1715,11 @@ function generatePricingAdvice(totalRevenue, awsCostKRW, ncpCostKRW, awsMspCosts
 function displayProfitabilityAnalysis(data) {
     console.log("=== 수익성 분석 시작 ===");
     console.log("전달받은 데이터:", data);
+    console.log("data.aws_cost_analysis:", data.aws_cost_analysis); // [advice from AI] 디버깅용
+    console.log("data.ncp_cost_analysis:", data.ncp_cost_analysis); // [advice from AI] 디버깅용
+    console.log("data.msp_cost_analysis:", data.msp_cost_analysis); // [advice from AI] 디버깅용
     
-    // 수주단가 데이터 가져오기 (쉼표 제거 후 파싱)
+    // 수주단가 데이터 가져오기 (쉼표 제거 후 파싱) - [advice from AI] TTS 단가 추가
     const pricing = {
         callbot: parsePrice(document.getElementById('priceCallbot')?.value),
         chatbot: parsePrice(document.getElementById('priceChatbot')?.value),
@@ -1723,10 +1727,11 @@ function displayProfitabilityAnalysis(data) {
         ta: parsePrice(document.getElementById('priceTA')?.value),
         qa: parsePrice(document.getElementById('priceQA')?.value),
         stt: parsePrice(document.getElementById('priceSTT')?.value),
+        tts: parsePrice(document.getElementById('priceTTS')?.value),
         aicm: parsePrice(document.getElementById('priceAICM')?.value)
     };
     
-    // 수량 데이터 가져오기
+    // 수량 데이터 가져오기 - [advice from AI] TTS 수량 추가
     const quantities = {
         callbot: parseInt(document.getElementById('callbot')?.value) || 0,
         chatbot: parseInt(document.getElementById('chatbot')?.value) || 0,
@@ -1734,6 +1739,7 @@ function displayProfitabilityAnalysis(data) {
         ta: parseInt(document.getElementById('ta')?.value) || 0,
         qa: parseInt(document.getElementById('qa')?.value) || 0,
         stt: parseInt(document.getElementById('stt')?.value) || 0,
+        tts: parseInt(document.getElementById('tts')?.value) || 0,
         aicm: parseInt(document.getElementById('advisor')?.value) || 0 // AICM은 어드바이저 수량과 동일
     };
     
@@ -1741,8 +1747,9 @@ function displayProfitabilityAnalysis(data) {
     const totalPricing = Object.values(pricing).reduce((sum, price) => sum + price, 0);
     console.log("총 수주단가:", totalPricing);
     console.log("수주단가 상세:", pricing);
+    console.log("수량 상세:", quantities); // [advice from AI] 디버깅용 로그 추가
     
-    // 총 수주 금액 계산 (월간)
+    // 총 수주 금액 계산 (월간) - [advice from AI] AICM은 어드바이저에 포함된 기능이므로 별도 계산하지 않음, TTS 추가
     const totalRevenue = 
         pricing.callbot * quantities.callbot +
         pricing.chatbot * quantities.chatbot +
@@ -1750,27 +1757,48 @@ function displayProfitabilityAnalysis(data) {
         pricing.ta * quantities.ta +
         pricing.qa * quantities.qa +
         pricing.stt * quantities.stt +
-        pricing.aicm * quantities.aicm;
+        pricing.tts * quantities.tts;
+    
+    console.log("=== 총 수주 금액 계산 디버깅 ==="); // [advice from AI] 디버깅용 로그
+    console.log("각 항목별 계산:");
+    console.log("콜봇:", pricing.callbot, "*", quantities.callbot, "=", pricing.callbot * quantities.callbot);
+    console.log("챗봇:", pricing.chatbot, "*", quantities.chatbot, "=", pricing.chatbot * quantities.chatbot);
+    console.log("어드바이저:", pricing.advisor, "*", quantities.advisor, "=", pricing.advisor * quantities.advisor);
+    console.log("TA:", pricing.ta, "*", quantities.ta, "=", pricing.ta * quantities.ta);
+    console.log("QA:", pricing.qa, "*", quantities.qa, "=", pricing.qa * quantities.qa);
+    console.log("STT:", pricing.stt, "*", quantities.stt, "=", pricing.stt * quantities.stt);
+    console.log("TTS:", pricing.tts, "*", quantities.tts, "=", pricing.tts * quantities.tts);
+    console.log("최종 totalRevenue:", totalRevenue);
     
     // AWS/NCP 비용 정보
     const awsCostKRW = data.aws_cost_analysis ? data.aws_cost_analysis.total_monthly_cost_usd * 1350 : 0;
     const ncpCostKRW = data.ncp_cost_analysis ? data.ncp_cost_analysis.total_monthly_cost_krw : 0;
     
+    console.log("=== 비용 계산 디버깅 ==="); // [advice from AI] 디버깅용
+    console.log("awsCostKRW:", awsCostKRW);
+    console.log("ncpCostKRW:", ncpCostKRW);
+    
     // 인건비 추가
     const laborCost = parsePrice(document.getElementById('laborCost')?.value);
+    console.log("laborCost:", laborCost); // [advice from AI] 디버깅용
     
     // MSP 비용 정보 (인건비 포함)
     const mspData = data.msp_cost_analysis || {};
+    console.log("mspData:", mspData); // [advice from AI] 디버깅용
+    
     const awsMspCosts = {
-        economy: (mspData.aws_levels?.economy?.total_cost || 0) + laborCost,
-        standard: (mspData.aws_levels?.standard?.total_cost || 0) + laborCost,
-        premium: (mspData.aws_levels?.premium?.total_cost || 0) + laborCost
+        economy: Math.round((mspData.aws_levels?.economy?.total_cost || 0) + laborCost), // [advice from AI] 소수점 제거
+        standard: Math.round((mspData.aws_levels?.standard?.total_cost || 0) + laborCost),
+        premium: Math.round((mspData.aws_levels?.premium?.total_cost || 0) + laborCost)
     };
     const ncpMspCosts = {
-        basic: (mspData.ncp_levels?.basic?.total_cost || 0) + laborCost,
-        standard: (mspData.ncp_levels?.standard?.total_cost || 0) + laborCost,
-        premium: (mspData.ncp_levels?.premium?.total_cost || 0) + laborCost
+        basic: Math.round((mspData.ncp_levels?.basic?.total_cost || 0) + laborCost), // [advice from AI] 소수점 제거
+        standard: Math.round((mspData.ncp_levels?.standard?.total_cost || 0) + laborCost),
+        premium: Math.round((mspData.ncp_levels?.premium?.total_cost || 0) + laborCost)
     };
+    
+    console.log("awsMspCosts:", awsMspCosts); // [advice from AI] 디버깅용
+    console.log("ncpMspCosts:", ncpMspCosts); // [advice from AI] 디버깅용
     
     // 수익성 분석 결과 표시
     const profitabilityHtml = `
@@ -1803,7 +1831,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > awsCostKRW ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - awsCostKRW).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${awsCostKRW > 0 ? ((totalRevenue - awsCostKRW) / awsCostKRW * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${awsCostKRW > 0 ? ((totalRevenue - awsCostKRW) / awsCostKRW * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -1812,7 +1840,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > ncpCostKRW ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - ncpCostKRW).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${ncpCostKRW > 0 ? ((totalRevenue - ncpCostKRW) / ncpCostKRW * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${ncpCostKRW > 0 ? ((totalRevenue - ncpCostKRW) / ncpCostKRW * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                         </div>
@@ -1828,7 +1856,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > (awsCostKRW + laborCost) ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - (awsCostKRW + laborCost)).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${(awsCostKRW + laborCost) > 0 ? ((totalRevenue - (awsCostKRW + laborCost)) / (awsCostKRW + laborCost) * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${(awsCostKRW + laborCost) > 0 ? ((totalRevenue - (awsCostKRW + laborCost)) / (awsCostKRW + laborCost) * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -1837,7 +1865,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > (ncpCostKRW + laborCost) ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - (ncpCostKRW + laborCost)).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${(ncpCostKRW + laborCost) > 0 ? ((totalRevenue - (ncpCostKRW + laborCost)) / (ncpCostKRW + laborCost) * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${(ncpCostKRW + laborCost) > 0 ? ((totalRevenue - (ncpCostKRW + laborCost)) / (ncpCostKRW + laborCost) * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                         </div>
@@ -1853,7 +1881,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > awsMspCosts.economy ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - awsMspCosts.economy).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${awsMspCosts.economy > 0 ? ((totalRevenue - awsMspCosts.economy) / awsMspCosts.economy * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${awsMspCosts.economy > 0 ? ((totalRevenue - awsMspCosts.economy) / awsMspCosts.economy * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -1862,7 +1890,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > awsMspCosts.standard ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - awsMspCosts.standard).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${awsMspCosts.standard > 0 ? ((totalRevenue - awsMspCosts.standard) / awsMspCosts.standard * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${awsMspCosts.standard > 0 ? ((totalRevenue - awsMspCosts.standard) / awsMspCosts.standard * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -1871,7 +1899,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > awsMspCosts.premium ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - awsMspCosts.premium).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${awsMspCosts.premium > 0 ? ((totalRevenue - awsMspCosts.premium) / awsMspCosts.premium * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${awsMspCosts.premium > 0 ? ((totalRevenue - awsMspCosts.premium) / awsMspCosts.premium * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                         </div>
@@ -1887,7 +1915,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > ncpMspCosts.basic ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - ncpMspCosts.basic).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${ncpMspCosts.basic > 0 ? ((totalRevenue - ncpMspCosts.basic) / ncpMspCosts.basic * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${ncpMspCosts.basic > 0 ? ((totalRevenue - ncpMspCosts.basic) / ncpMspCosts.basic * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -1896,7 +1924,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > ncpMspCosts.standard ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - ncpMspCosts.standard).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${ncpMspCosts.standard > 0 ? ((totalRevenue - ncpMspCosts.standard) / ncpMspCosts.standard * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${ncpMspCosts.standard > 0 ? ((totalRevenue - ncpMspCosts.standard) / ncpMspCosts.standard * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -1905,7 +1933,7 @@ function displayProfitabilityAnalysis(data) {
                                     <h6 class="${totalRevenue > ncpMspCosts.premium ? 'text-success' : 'text-danger'}">
                                         ₩${(totalRevenue - ncpMspCosts.premium).toLocaleString()}
                                     </h6>
-                                    <small class="text-muted">수익률: ${ncpMspCosts.premium > 0 ? ((totalRevenue - ncpMspCosts.premium) / ncpMspCosts.premium * 100).toFixed(1) : 0}%</small>
+                                    <small class="text-muted">수익률: ${ncpMspCosts.premium > 0 ? ((totalRevenue - ncpMspCosts.premium) / ncpMspCosts.premium * 100).toFixed(0) : 0}%</small>
                                 </div>
                             </div>
                         </div>
@@ -1930,7 +1958,7 @@ function displayProfitabilityAnalysis(data) {
                                             ${pricing.ta > 0 ? `<tr><td>TA</td><td>${quantities.ta}명</td><td>₩${pricing.ta.toLocaleString()}</td><td>₩${(pricing.ta * quantities.ta).toLocaleString()}</td></tr>` : ''}
                                             ${pricing.qa > 0 ? `<tr><td>QA</td><td>${quantities.qa}명</td><td>₩${pricing.qa.toLocaleString()}</td><td>₩${(pricing.qa * quantities.qa).toLocaleString()}</td></tr>` : ''}
                                             ${pricing.stt > 0 ? `<tr><td>STT</td><td>${quantities.stt}채널</td><td>₩${pricing.stt.toLocaleString()}</td><td>₩${(pricing.stt * quantities.stt).toLocaleString()}</td></tr>` : ''}
-                                            ${pricing.aicm > 0 ? `<tr><td>AICM</td><td>${quantities.aicm}명</td><td>₩${pricing.aicm.toLocaleString()}</td><td>₩${(pricing.aicm * quantities.aicm).toLocaleString()}</td></tr>` : ''}
+                                            ${pricing.tts > 0 ? `<tr><td>TTS</td><td>${quantities.tts}채널</td><td>₩${pricing.tts.toLocaleString()}</td><td>₩${(pricing.tts * quantities.tts).toLocaleString()}</td></tr>` : ''}
                                             <tr class="table-warning fw-bold">
                                                 <td colspan="3">총 수주 금액</td>
                                                 <td>₩${totalRevenue.toLocaleString()}</td>
@@ -2061,6 +2089,7 @@ function getCurrentPricing() {
         ta: parsePrice(document.getElementById('priceTA')?.value),
         qa: parsePrice(document.getElementById('priceQA')?.value),
         stt: parsePrice(document.getElementById('priceSTT')?.value),
+        tts: parsePrice(document.getElementById('priceTTS')?.value), // [advice from AI] TTS 단가 수집 추가
         aicm: parsePrice(document.getElementById('priceAICM')?.value),
         labor: parsePrice(document.getElementById('laborCost')?.value)
     };

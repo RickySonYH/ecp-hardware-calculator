@@ -273,8 +273,14 @@ class ECPHardwareCalculator:
         else:
             aicm_multiplier = 2.5
         
-        # TTS GPU 계산 (캐시 최적화 적용, 스케일링 제외)
-        tts_gpu_needed = math.ceil(loads['tts_channels'] / capacity['tts']['with_cache_optimization'])
+        # TTS GPU 계산 (캐시 최적화 적용, 스케일링 제외) - [advice from AI] 리소스 효율성을 고려한 GPU 타입 선택
+        if loads['tts_channels'] > 0:
+            # TTS 최적 GPU 타입 선택 - [advice from AI] 리소스 효율성 우선
+            tts_gpu_type = self._select_optimal_tts_gpu_type(loads['tts_channels'])
+            tts_capacity = self.gpu_capacity['gpu_capacity'][tts_gpu_type.lower()]['processing_capacity']
+            tts_gpu_needed = math.ceil(loads['tts_channels'] / tts_capacity['tts']['with_cache_optimization'])
+        else:
+            tts_gpu_needed = 0
         
         # NLP GPU 계산 (9시간 근무 기준, 전체 채널 기반 스케일링)
         working_hours = 9  # 9시간 근무 기준 (점심시간 제외 8시간 + 여유 1시간)
@@ -498,8 +504,8 @@ class ECPHardwareCalculator:
             gpu_per_server = 1
             tts_servers_needed = max(1, math.ceil(resources.gpu['tts'] / gpu_per_server))
             
-            # GPU 타입별 사양 적용
-            gpu_type = self._select_gpu_type(resources.gpu['tts'], total_channels)
+            # GPU 타입별 사양 적용 - [advice from AI] 최적 GPU 타입 선택
+            gpu_type = self._select_optimal_tts_gpu_type(int(resources.tts_channels))
             gpu_specs = self.gpu_capacity['gpu_capacity'][gpu_type.lower()]['specs']
             
             cpu_cores = gpu_specs['cpu_cores']
@@ -518,7 +524,7 @@ class ECPHardwareCalculator:
                 'ram_gb': ram_gb,
                 'storage_nvme_tb': 0.5,  # 500GB 고정
                 'gpu_per_server': gpu_per_server,
-                'purpose': f'TTS 음성 합성 (콜봇 전용, {resources.tts_channels}채널)',
+                'purpose': f'TTS 음성 합성 (콜봇+TTS 단독, 총 {int(resources.tts_channels)}채널)',
                 'gpu_allocation': {
                     'tts': f"{resources.gpu['tts']:.1f}",
                     'nlp': '0.0',
@@ -1040,6 +1046,44 @@ class ECPHardwareCalculator:
             return 'V100'  # 중량: V100
         else:
             return 'L40S'  # 대량: L40S
+    
+    def _select_optimal_tts_gpu_type(self, tts_channels: int) -> str:
+        """TTS용 최적 GPU 타입 선택 - [advice from AI] 리소스 효율성 우선"""
+        
+        # 300 미만은 무조건 T4
+        if tts_channels < 300:
+            return 'T4'
+        
+        # T4, V100, L40S 각각의 필요 GPU 수와 활용률 계산
+        t4_capacity = 50    # T4 TTS 용량 (캐시 최적화)
+        v100_capacity = 150 # V100 TTS 용량 (캐시 최적화)
+        l40s_capacity = 200 # L40S TTS 용량 (캐시 최적화)
+        
+        t4_needed = math.ceil(tts_channels / t4_capacity)
+        v100_needed = math.ceil(tts_channels / v100_capacity)
+        l40s_needed = math.ceil(tts_channels / l40s_capacity)
+        
+        # 활용률 계산 (실제 필요량 / 할당량)
+        t4_utilization = tts_channels / (t4_needed * t4_capacity)
+        v100_utilization = tts_channels / (v100_needed * v100_capacity)
+        l40s_utilization = tts_channels / (l40s_needed * l40s_capacity)
+        
+        # 효율성 점수 계산 (활용률 × 비용효율성 가중치)
+        # T4: 비용효율 1.0, V100: 0.85, L40S: 0.75 (상대적 비용효율성)
+        t4_score = t4_utilization * 1.0
+        v100_score = v100_utilization * 0.85
+        l40s_score = l40s_utilization * 0.75
+        
+        # 활용률이 85% 이상인 경우 우선 선택
+        if t4_utilization >= 0.85 and t4_score >= v100_score and t4_score >= l40s_score:
+            return 'T4'
+        elif v100_utilization >= 0.85 and v100_score >= l40s_score:
+            return 'V100'
+        elif l40s_utilization >= 0.85:
+            return 'L40S'
+        
+        # 활용률이 낮은 경우 T4로 fallback (소규모 리소스 추가 방식)
+        return 'T4'
     
     def _format_stt_dependency(self, stt_breakdown: Dict[str, int]) -> str:
         """STT 채널 종속성 정보를 포맷팅"""
