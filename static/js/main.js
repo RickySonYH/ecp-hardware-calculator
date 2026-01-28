@@ -1466,6 +1466,114 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
         ncpAnnualKRW = ncpData.total_annual_cost_krw;
     }
     
+    // [advice from AI] 트래픽 비용 정보 준비
+    let trafficCostHTML = '';
+    const hasTrafficData = (awsData && awsData.traffic_cost) || (ncpData && ncpData.traffic_cost);
+    
+    if (hasTrafficData) {
+        const trafficDetail = ncpData?.traffic_detail || awsData?.traffic_detail || {};
+        const trafficComparison = ncpData?.traffic_comparison || {};
+        
+        const awsTrafficCost = awsData?.traffic_cost || {};
+        const ncpTrafficCost = ncpData?.traffic_cost || {};
+        
+        trafficCostHTML = `
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="traffic-cost-analysis">
+                        <h6>📊 월간 트래픽 비용 분석 (G.711 코덱, 100% 녹취)</h6>
+                        <div class="alert alert-info mb-3">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>트래픽 산정 기준:</strong> 
+                                코덱 G.711 (양방향 1.30 MB/분) | 
+                                STT 스트리밍 1.5배 | 
+                                녹취 다운로드 100% | 
+                                상담원당 일 150콜 × 4분 × 22일
+                            </small>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <div class="traffic-summary-card">
+                                    <h6>🔢 월간 트래픽량</h6>
+                                    <div class="traffic-item">
+                                        <span>음성 트래픽:</span>
+                                        <strong>${(trafficDetail.voice_traffic_gb || 0).toLocaleString()} GB</strong>
+                                    </div>
+                                    <div class="traffic-item">
+                                        <span>STT 추가:</span>
+                                        <strong>${(trafficDetail.stt_additional_gb || 0).toLocaleString()} GB</strong>
+                                    </div>
+                                    <div class="traffic-item">
+                                        <span>녹취 다운로드:</span>
+                                        <strong>${(trafficDetail.recording_download_gb || 0).toLocaleString()} GB</strong>
+                                    </div>
+                                    <div class="traffic-item total">
+                                        <span>총 아웃바운드:</span>
+                                        <strong>${(trafficDetail.total_outbound_gb || 0).toLocaleString()} GB</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="traffic-cost-card aws">
+                                    <h6><i class="fab fa-aws"></i> AWS 트래픽 비용</h6>
+                                    <div class="traffic-item">
+                                        <span>데이터 전송:</span>
+                                        <strong>$${(awsTrafficCost.data_transfer_usd || 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div class="traffic-item">
+                                        <span>NAT Gateway:</span>
+                                        <strong>$${(awsTrafficCost.nat_gateway_usd || 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div class="traffic-item">
+                                        <span>ALB:</span>
+                                        <strong>$${(awsTrafficCost.alb_usd || 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div class="traffic-item total">
+                                        <span>월간 합계:</span>
+                                        <strong>₩${(awsTrafficCost.total_monthly_krw || 0).toLocaleString()}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="traffic-cost-card ncp">
+                                    <h6><i class="fas fa-server"></i> NCP 트래픽 비용</h6>
+                                    <div class="traffic-item">
+                                        <span>데이터 전송:</span>
+                                        <strong>₩${(ncpTrafficCost.data_transfer_krw || 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div class="traffic-item">
+                                        <span>NAT Gateway:</span>
+                                        <strong>₩${(ncpTrafficCost.nat_gateway_krw || 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div class="traffic-item">
+                                        <span>Load Balancer:</span>
+                                        <strong>₩${(ncpTrafficCost.lb_krw || 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div class="traffic-item total">
+                                        <span>월간 합계:</span>
+                                        <strong>₩${(ncpTrafficCost.total_monthly_krw || 0).toLocaleString()}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        ${trafficComparison.recommended_csp ? `
+                        <div class="traffic-recommendation">
+                            <div class="recommendation-badge ${trafficComparison.recommended_csp === 'NCP' ? 'ncp' : 'aws'}">
+                                💡 <strong>트래픽 비용 권장:</strong> ${trafficComparison.recommended_csp}
+                                (${Math.abs(trafficComparison.cost_difference_krw || 0).toLocaleString()}원 ${trafficComparison.recommended_csp === 'NCP' ? '절감' : '추가'}, 
+                                ${trafficComparison.savings_percentage || 0}% ${trafficComparison.recommended_csp === 'NCP' ? '저렴' : '비쌈'})
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
     // MSP 등급별 비용 정보 준비
     let mspLevelsHTML = '';
     if (mspData) {
@@ -1561,6 +1669,8 @@ function displayCloudCostComparison(awsData, ncpData, mspData) {
                     </div>
                     ` : ""}
                 </div>
+                
+                ${trafficCostHTML}
                 
                 ${mspLevelsHTML}
                 

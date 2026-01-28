@@ -118,8 +118,9 @@ def api_calculate():
                     'quantity': server['count']
                 })
             
-            aws_cost_analysis = generate_aws_cost_analysis(hardware_specs_for_aws)
-            logging.info(f"AWS 비용 분석 완료: 총 월간 비용 ${aws_cost_analysis['total_monthly_cost_usd']:.2f}")
+            # [advice from AI] 트래픽 비용 계산을 위해 requirements 전달
+            aws_cost_analysis = generate_aws_cost_analysis(hardware_specs_for_aws, requirements)
+            logging.info(f"AWS 비용 분석 완료: 총 월간 비용 ${aws_cost_analysis['total_monthly_cost_usd']:.2f} (트래픽 포함)")
             
         except Exception as e:
             logging.error(f"AWS 비용 분석 실패: {e}")
@@ -127,8 +128,9 @@ def api_calculate():
         
         # NCP 비용 분석 생성
         try:
-            ncp_cost_analysis = generate_ncp_cost_analysis(hardware_specs_for_aws)
-            logging.info(f"NCP 비용 분석 완료: 총 월간 비용 ₩{ncp_cost_analysis['total_monthly_cost_krw']:,.0f}")
+            # [advice from AI] 트래픽 비용 계산을 위해 requirements 전달
+            ncp_cost_analysis = generate_ncp_cost_analysis(hardware_specs_for_aws, requirements)
+            logging.info(f"NCP 비용 분석 완료: 총 월간 비용 ₩{ncp_cost_analysis['total_monthly_cost_krw']:,.0f} (트래픽 포함)")
             
         except Exception as e:
             logging.error(f"NCP 비용 분석 실패: {e}")

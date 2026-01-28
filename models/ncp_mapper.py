@@ -174,17 +174,43 @@ class NCPInstanceMapper:
             cost_by_category=cost_by_category
         )
 
-def generate_ncp_cost_analysis(hardware_specs: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """하드웨어 사양에 대한 NCP 비용 분석 생성"""
+def generate_ncp_cost_analysis(hardware_specs: List[Dict[str, Any]],
+                                requirements: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+    """
+    하드웨어 사양에 대한 NCP 비용 분석 생성
     
+    [advice from AI] 트래픽 비용 포함하도록 확장
+    
+    Args:
+        hardware_specs: 하드웨어 사양 목록
+        requirements: 채널 수 요구사항 (트래픽 비용 계산용)
+    """
     mapper = NCPInstanceMapper()
     analysis = mapper.map_hardware_to_ncp(hardware_specs)
     
-    return {
+    result = {
         'total_monthly_cost_krw': analysis.total_monthly_cost_krw,
         'total_annual_cost_krw': analysis.total_annual_cost_krw,
         'instance_breakdown': analysis.instance_breakdown,
         'cost_by_category': analysis.cost_by_category,
         'currency': 'KRW',
-        'analysis_date': '2024-12-19'
+        'analysis_date': '2026-01-28'
     }
+    
+    # [advice from AI] 트래픽 비용 추가 (requirements가 제공된 경우)
+    if requirements:
+        try:
+            from models.traffic_calculator import generate_traffic_cost_analysis
+            traffic_analysis = generate_traffic_cost_analysis(requirements)
+            
+            result['traffic_cost'] = traffic_analysis['ncp']
+            result['traffic_detail'] = traffic_analysis['traffic']
+            result['traffic_comparison'] = traffic_analysis['comparison']
+            result['total_monthly_cost_krw'] += traffic_analysis['ncp']['total_monthly_krw']
+            result['total_annual_cost_krw'] = result['total_monthly_cost_krw'] * 12
+            
+            logging.info(f"NCP 트래픽 비용 추가: ₩{traffic_analysis['ncp']['total_monthly_krw']:,.0f}/월")
+        except Exception as e:
+            logging.error(f"NCP 트래픽 비용 계산 실패: {e}")
+    
+    return result

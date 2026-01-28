@@ -162,17 +162,42 @@ class AWSInstanceMapper:
             cost_by_category=cost_by_category
         )
 
-def generate_aws_cost_analysis(hardware_specs: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """하드웨어 사양에 대한 AWS 비용 분석 생성"""
+def generate_aws_cost_analysis(hardware_specs: List[Dict[str, Any]], 
+                                requirements: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+    """
+    하드웨어 사양에 대한 AWS 비용 분석 생성
     
+    [advice from AI] 트래픽 비용 포함하도록 확장
+    
+    Args:
+        hardware_specs: 하드웨어 사양 목록
+        requirements: 채널 수 요구사항 (트래픽 비용 계산용)
+    """
     mapper = AWSInstanceMapper()
     analysis = mapper.map_hardware_to_aws(hardware_specs)
     
-    return {
+    result = {
         'total_monthly_cost_usd': analysis.total_monthly_cost,
         'total_annual_cost_usd': analysis.total_monthly_cost * 12,
         'instance_breakdown': analysis.instance_breakdown,
         'cost_by_category': analysis.cost_by_category,
         'currency': 'USD',
-        'analysis_date': '2024-12-19'
+        'analysis_date': '2026-01-28'
     }
+    
+    # [advice from AI] 트래픽 비용 추가 (requirements가 제공된 경우)
+    if requirements:
+        try:
+            from models.traffic_calculator import generate_traffic_cost_analysis
+            traffic_analysis = generate_traffic_cost_analysis(requirements)
+            
+            result['traffic_cost'] = traffic_analysis['aws']
+            result['traffic_detail'] = traffic_analysis['traffic']
+            result['total_monthly_cost_usd'] += traffic_analysis['aws']['total_monthly_usd']
+            result['total_annual_cost_usd'] = result['total_monthly_cost_usd'] * 12
+            
+            logging.info(f"AWS 트래픽 비용 추가: ${traffic_analysis['aws']['total_monthly_usd']:.2f}/월")
+        except Exception as e:
+            logging.error(f"AWS 트래픽 비용 계산 실패: {e}")
+    
+    return result
